@@ -59,6 +59,8 @@ npm run check    # types, tests, a full online game on a local server, build, an
 npm run preview  # serve the build as Cloudflare does
 ```
 
+To test online games under strain, the **Try the Live Site** workflow plays several at once on the real site, with players dropping out.
+
 ## Deploy
 
 Every push to `main` runs the checks, deploys, and attaches `buzzed.tommcclean.me` to the Pages project if it isn't already (`.github/workflows/deploy.yml`).

@@ -1,0 +1,26 @@
+# Plays online games on the real site, with players dropping out, and has the AI write one quiz. Run it by hand after a big change.
+name: Try the Live Site
+
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: How many games at once
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node test/live/soak.ts "$GAMES" ai
+        env:
+          GAMES: ${{ inputs.games }}
+          SITE: https://buzzed.tommcclean.me

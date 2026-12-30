@@ -6,7 +6,7 @@ import { running, type Quiz } from '../../lib/quiz.ts';
 import { FEWEST, MOST, act, begin, cleanSettings, hold, ring, type Live, type Settings } from '../../lib/room.ts';
 import { random, type Env } from './http.ts';
 
-const MINUTE = 60_000, QUIET = 60 * MINUTE, EMPTY = 15 * MINUTE, AFTER = 10 * MINUTE, LONGEST = 8 * 60 * MINUTE;
+const MINUTE = 60_000, CHECK = 30_000, SILENT = 40_000, QUIET = 60 * MINUTE, EMPTY = 15 * MINUTE, AFTER = 10 * MINUTE, LONGEST = 8 * 60 * MINUTE;
 const COLOURS = ['#f2b632', '#d6303a', '#1d5fa8', '#8a4a22', '#2a7358', '#6a3d9a', '#b03a70', '#0d6b7a', '#5b6320', '#4a4f55'];
 
 type Person = { id: string; owner: string; name: string; colour: string; avatar: number; photo: string | null; sound: string; pitch: number; ready: boolean; since: number | null; left: boolean };
@@ -78,9 +78,10 @@ export class Room extends DurableObject<Env> {
       return new Response(null, { status: 101, webSocket: client });
     }
     const mine = as === 'host' ? 'host' : p!.id, already = this.ctx.getWebSockets(mine);
-    if (already.length >= 3) already[0].close(4000, 'Opened somewhere else');
+    if (already.length >= 3) bye(already[0], 4000, 'Opened somewhere else');
     this.ctx.acceptWebSocket(server, [mine]);
     server.serializeAttachment({ as, id: mine, away: false, from: Date.now(), count: 0, times: [] } satisfies Seat);
+    if (as === 'host' && this.live?.held) this.live = hold(this.live, false, this.table(), Date.now());
     this.presence(mine);
     await this.changed();
     return new Response(null, { status: 101, webSocket: client });
@@ -111,7 +112,7 @@ export class Room extends DurableObject<Env> {
       this.people = here; meta.phase = 'play';
       this.live = begin(this.quiz!, here.map(p => p.id), now, this.table());
     } else if (this.live && m.t === 'hold') this.live = hold(this.live, m.on === true, this.table(), now);
-    else if (this.live && m.t === 'act') { const a = hostAction(m.a); if (a) this.live = act(this.live, a, this.table(), now); }
+    else if (this.live && m.t === 'act' && (m.k === undefined || m.k === this.live.game.k)) { const a = hostAction(m.a); if (a) this.live = act(this.live, a, this.table(), now); }
     else return;
     await this.changed();
   }
@@ -119,10 +120,10 @@ export class Room extends DurableObject<Env> {
   private async fromPlayer(m: any, seat: Seat, ws: WebSocket, now: number) {
     const p = this.people.find(p => p.id === seat.id);
     if (!p) return;
-    if (m.t === 'leave') { if (this.meta!.phase === 'lobby') this.remove(p.id, 'Left'); else { p.left = true; p.since = now; for (const s of this.ctx.getWebSockets(p.id)) s.close(4001, 'Left'); } return this.changed(); }
+    if (m.t === 'leave') { if (this.meta!.phase === 'lobby') this.remove(p.id, 'Left'); else { p.left = true; p.since = now; for (const s of this.ctx.getWebSockets(p.id)) bye(s, 4001, 'Left'); } return this.changed(); }
     if (m.t === 'ready' && this.meta!.phase === 'lobby') { p.ready = m.on === true; return this.changed(); }
     const g = this.live?.game;
-    if (!this.live || !g) return;
+    if (!this.live || !g || this.live.held || (m.k !== undefined && m.k !== g.k)) return;
     // Everything below only ever acts as this player, and answers only count on their turn.
     let a: Action | null = null;
     if (m.t === 'buzz') {
@@ -143,7 +144,10 @@ export class Room extends DurableObject<Env> {
     await this.changed();
   }
 
-  async webSocketClose(ws: WebSocket) { await this.gone(ws); }
+  async webSocketClose(ws: WebSocket) {
+    try { ws.close(1000, 'Bye'); } catch { /* already finished closing */ }
+    await this.gone(ws);
+  }
   async webSocketError(ws: WebSocket) { await this.gone(ws); }
   private async gone(ws: WebSocket) {
     const seat = ws.deserializeAttachment() as Seat | null;
@@ -156,24 +160,36 @@ export class Room extends DurableObject<Env> {
     if (!this.meta) return;
     const now = Date.now();
     if (now >= this.meta.closeAt) return this.shut('closed');
+    const before = JSON.stringify([this.people.map(p => p.since === null), this.meta.hostSince === null, this.live?.timer]);
+    for (const id of ['host', ...this.people.map(p => p.id)]) this.presence(id);
     this.tick(now);
-    await this.changed(false);
+    if (before === JSON.stringify([this.people.map(p => p.since === null), this.meta.hostSince === null, this.live?.timer])) await this.save();
+    else await this.changed(false);
   }
 
   private tick(now: number) { if (this.live) this.live = ring(this.live, this.table(), now); }
-  private table() { return { quiz: this.quiz!, questions: running(this.quiz!), settings: this.meta!.settings, players: this.people.map(p => p.id) }; }
+  private table() { return { quiz: this.quiz!, questions: running(this.quiz!), settings: this.meta!.settings, players: this.people.filter(p => !p.left).map(p => p.id) }; }
 
   /** When somebody stopped looking: null while any of their screens is open and in front. */
   private presence(id: string, closing?: WebSocket) {
-    const here = this.ctx.getWebSockets(id).some(w => w !== closing && w.readyState === WebSocket.OPEN && !(w.deserializeAttachment() as Seat).away);
+    const here = this.ctx.getWebSockets(id).some(w => w !== closing && w.readyState === WebSocket.OPEN && !(w.deserializeAttachment() as Seat).away && !this.silent(w));
     const p = this.people.find(p => p.id === id), was = id === 'host' ? this.meta!.hostSince : p?.since, since = here ? null : was ?? Date.now();
-    if (id === 'host') this.meta!.hostSince = since; else if (p) p.since = since;
+    if (id === 'host') {
+      this.meta!.hostSince = since;
+      // The menu pauses the quiz. If the host drops out with it open, the quiz carries on rather than waiting for a close that never comes.
+      if (since !== null && this.live?.held) this.live = hold(this.live, false, this.table(), Date.now());
+    } else if (p) p.since = since;
+  }
+  /** A phone that loses its signal doesn't say goodbye. Every screen pings every few seconds, so a long silence means it has gone. */
+  private silent(w: WebSocket) {
+    const seat = w.deserializeAttachment() as Seat, pinged = this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0;
+    return Date.now() - Math.max(pinged, seat.from) > SILENT;
   }
   private remove(id: string, why: string) {
     const p = this.people.find(p => p.id === id);
     if (!p) return;
     this.people = this.people.filter(x => x !== p);
-    for (const s of this.ctx.getWebSockets(id)) s.close(4001, why);
+    for (const s of this.ctx.getWebSockets(id)) bye(s, 4001, why);
     if (p.photo) this.ctx.waitUntil(this.env.PHOTOS.delete(p.photo));
   }
   private face(x: any) {
@@ -190,13 +206,16 @@ export class Room extends DurableObject<Env> {
   private async save() {
     const m = this.meta!;
     await this.ctx.storage.put({ meta: m, people: this.people, live: this.live });
-    await this.ctx.storage.setAlarm(Math.min(this.live?.timer?.at ?? Infinity, m.closeAt));
+    const watched = this.ctx.getWebSockets().some(w => w.readyState === WebSocket.OPEN);
+    await this.ctx.storage.setAlarm(Math.min(this.live?.timer?.at ?? Infinity, m.closeAt, watched ? Date.now() + CHECK : Infinity));
   }
   /** Saves, then tells every screen. */
   private async changed(busy = true) {
     const m = this.meta;
     if (!m) return;
-    const now = Date.now(), over = this.live?.game.phase === 'over';
+    const now = Date.now();
+    this.tick(now);
+    const over = this.live?.game.phase === 'over';
     if (busy) m.busy = now;
     const anyone = this.ctx.getWebSockets().some(w => w.readyState === WebSocket.OPEN);
     m.closeAt = Math.min(m.born + LONGEST, over ? Math.min(m.closeAt, now + AFTER) : m.busy + (anyone ? QUIET : EMPTY));
@@ -214,11 +233,16 @@ export class Room extends DurableObject<Env> {
   private async shut(why: 'ended' | 'closed') {
     const photos = this.people.map(p => p.photo).filter(p => p !== null);
     this.meta = null; this.people = []; this.live = null; this.quiz = null;
-    for (const w of this.ctx.getWebSockets()) try { w.close(4004, why); } catch { /* already closed */ }
+    for (const w of this.ctx.getWebSockets()) bye(w, 4004, why);
     if (photos.length) await this.env.PHOTOS.delete(photos).catch(e => console.error('photos left for the daily clear-out', e));
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }
+}
+
+/** Says why before hanging up, because a phone on a poor connection can be slow to notice a close. */
+function bye(ws: WebSocket, code: number, why: string) {
+  try { ws.send(JSON.stringify({ t: 'bye', code })); ws.close(code, why); } catch { /* already closed */ }
 }
 
 /** The host can do anything a host can do in the room, and nothing else. */

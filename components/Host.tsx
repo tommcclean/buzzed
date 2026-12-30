@@ -22,8 +22,8 @@ export function Host({ code }: { code: string }) {
   const { state, live, ended, send, act, ahead } = useRoom(code, 'host'), [menu, setMenu] = useState(false), [settings, setSettings] = useState(false), [ending, setEnding] = useState(false), [quiet] = useStored('quiet');
   const { value } = useSettings(), left = useLeft(state?.timer ?? null, ahead), now = useNow() + ahead.current;
   useWakeLock(true);
-  useEffect(() => { if (state?.phase === 'lobby') send({ t: 'settings', settings: value }); }, [value.answer, value.wait, value.penalty, state?.phase, send]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (state?.phase === 'play') send({ t: 'hold', on: menu }); }, [menu, state?.phase, send]);
+  useEffect(() => { if (state?.phase === 'lobby') send({ t: 'settings', settings: value }); }, [value.answer, value.wait, value.penalty, state?.phase, live, send]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (state?.phase === 'play') send({ t: 'hold', on: menu }); }, [menu, state?.phase, live, send]);
   useEffect(() => { if (ended) write('room', null); }, [ended]);
   // Everybody in earshot of this screen hears whoever buzzed.
   const heard = useRef<number | null>(null);
@@ -40,7 +40,7 @@ export function Host({ code }: { code: string }) {
   if (!state) return <main className="page mid"><h1 className="s big">Opening the Room</h1></main>;
   const end = () => { send({ t: 'end' }); setEnding(false); };
   const lost = !live && <p className="lost" role="status">Reconnecting</p>;
-  const sure = ending && <Modal title="End the Game?" close={() => setEnding(false)}><p>Everyone is sent home and the room closes.</p><div className="bar end"><button className="b red" onClick={end}>End the Game</button></div></Modal>;
+  const sure = ending && <Modal title="End the Game?" close={() => setEnding(false)}><p>Everyone is sent home and the room closes.</p><div className="bar end"><button className="b red" disabled={!live} onClick={end}>End the Game</button></div></Modal>;
 
   if (state.phase === 'lobby') {
     const waiting = state.players.filter(p => !p.ready).length, go = state.players.length >= FEWEST && !waiting;
@@ -54,7 +54,7 @@ export function Host({ code }: { code: string }) {
       {settings && <QuizSettings close={() => setSettings(false)} />}</main>;
   }
   if (!g || !state.game) return null;
-  if (g.phase === 'over') return <><Results scores={g.scores} players={state.players}><button className="b gold" onClick={end}>Finish</button></Results>{lost}</>;
+  if (g.phase === 'over') return <><Results scores={g.scores} players={state.players}><button className="b gold" disabled={!live} onClick={end}>Finish</button></Results>{lost}</>;
   return <>{lost}{sure}<Board q={state.game.view} g={g} players={state.players} act={act} left={shown} ticking={what === 'clock'} thinking={what === 'late' ? left : null} nextIn={what === 'next' ? left : null} menu={menu} setMenu={setMenu} online ahead={ahead.current}
     menuTop={<p>Game code <b className="s">{state.code}</b>. Anyone who drops out can come back with it.</p>} menuEnd={<button className="b soft del" onClick={() => { setMenu(false); setEnding(true); }}>End the Game</button>} /></>;
 }
