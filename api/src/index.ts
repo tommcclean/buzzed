@@ -80,6 +80,13 @@ async function route(req: Request, env: Env): Promise<Response> {
       const headers = new Headers({ Upgrade: 'websocket', 'X-Owner': owner, 'X-As': url.searchParams.get('as') === 'host' ? 'host' : 'player' });
       return room.fetch('https://room/', { headers });
     }
+    if (!part && req.method === 'GET') {
+      const seen = await room.peek(owner);
+      // Only strangers are counted, so a whole party can come and go but nobody can guess codes.
+      if (!seen?.host && !seen?.you) await slowly(env, address);
+      if (!seen) throw new Refuse(404, 'There\u2019s no game with that code.');
+      return json(seen);
+    }
     if (part === 'join' && req.method === 'POST') { await slowly(env, address); return reply(await room.join(owner, await bodyJson(req, 4000))); }
     if (part === 'photo' && req.method === 'PUT') return reply(await room.photo(owner, await picture(req)));
   }

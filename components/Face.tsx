@@ -36,11 +36,10 @@ export function Critter({ n }: { n: number }) {
 
 export type Status = 'here' | 'away' | 'left';
 export const STATUS: Record<Status, string> = { here: 'Online', away: 'Away', left: 'Left' };
-/** Green for the first minute after leaving the tab, then orange, then red once they have been gone five minutes. */
+/** Orange the moment they leave the page, then red once they have been gone five minutes. */
 export function statusOf(p: { since: number | null; left?: boolean }, now: number): Status {
   if (p.left) return 'left';
-  const gone = p.since === null ? 0 : now - p.since;
-  return gone >= 300_000 ? 'left' : gone >= 60_000 ? 'away' : 'here';
+  return p.since === null ? 'here' : now - p.since >= 300_000 ? 'left' : 'away';
 }
 /** The time, a few times a minute. */
 export function useNow(every = 5000) {
