@@ -1,0 +1,18 @@
+category,type,question,answer,wrong answers,points,seconds
+Sport,Multiple Choice,Who won the men's football World Cup?,Spain,Argentina | France | England,10,20
+Sport,Multiple Choice,Who scored the only goal of the World Cup final?,Ferran Torres,Lamine Yamal | Nico Williams | Mikel Merino,20,20
+Sport,Closest Number,How many teams played at the World Cup?,48,,20,30
+Sport,Multiple Choice,Who won the Premier League in May?,Arsenal,Manchester City | Liverpool | Chelsea,10,20
+Sport,Multiple Choice,Who was named BBC Sports Personality of the Year?,Harry Kane,Amy Hunt | Matt Weston | Rory McIlroy,20,20
+Sport,Multiple Choice,Which city hosted the Commonwealth Games?,Glasgow,Birmingham | Gold Coast | Cardiff,10,20
+Music,Multiple Choice,Which country won Eurovision?,Bulgaria,Israel | Finland | Australia,10,20
+Music,Multiple Choice,What was the winning Eurovision song called?,Bangaranga,Fire | Michelle | Tanzschein,20,20
+Music,Multiple Choice,Which city hosted Eurovision?,Vienna,Basel | Sofia | Malmö,10,20
+Music,Multiple Choice,The BRIT Awards moved out of London for the first time. Where did they go?,Manchester,Birmingham | Liverpool | Glasgow,20,20
+Film,Multiple Choice,Which film won Best Picture at the Oscars?,One Battle After Another,Sinners | Hamnet | Marty Supreme,10,20
+Film,Multiple Choice,Who won Best Actress for Hamnet?,Jessie Buckley,Emma Stone | Kate Hudson | Rose Byrne,20,20
+Film,Multiple Choice,Michael B Jordan won Best Actor for which film?,Sinners,F1 | Bugonia | Frankenstein,20,20
+Film,True or False,KPop Demon Hunters won the Oscar for best animated film,True,,10,15
+News,Multiple Choice,Which broadcaster turned 100?,David Attenborough,Michael Palin | Melvyn Bragg | Angela Rippon,10,20
+News,Multiple Choice,What was the first crewed trip around the Moon since 1972 called?,Artemis II,Apollo 18 | Orion One | Gemini 13,20,20
+News,Multiple Choice,Sarah Mullally became the first woman to do which job?,Archbishop of Canterbury,Governor of the Bank of England | Poet Laureate | Astronomer Royal,20,20

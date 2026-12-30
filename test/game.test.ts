@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { play, start, standings, type Action, type Game } from '../lib/game.ts';
+import { options, type Question } from '../lib/quiz.ts';
+
+const q = (over: Partial<Question>): Question => ({ id: 'q', category: 'A', type: 'choice', text: 'T', answer: 'right', wrong: ['x', 'y', 'z'], points: 20, seconds: 10, ...over });
+const run = (qs: Question[], ...as: Action[]) => as.reduce<Game>((g, a) => play(g, a, qs), start(qs, ['ann', 'bob', 'cat', 'dee']));
+const buzz = (id: string): Action => ({ do: 'buzz', id }), pick = (option: string): Action[] => [{ do: 'pick', option }, { do: 'judge' }];
+const go: Action = { do: 'go' };
+
+test('a right answer scores the question\'s own points', () => {
+  const g = run([q({})], go, buzz('ann'), ...pick('right'));
+  assert.equal(g.phase, 'done'); assert.equal(g.winner, 'ann'); assert.equal(g.scores.ann, 20);
+});
+test('a wrong answer freezes that player out and lets the others in', () => {
+  const g = run([q({})], go, buzz('ann'), ...pick('x'));
+  assert.deepEqual([g.phase, g.out, g.bad, g.who], ['open', ['ann'], ['x'], null]);
+  assert.equal(play(g, buzz('ann'), [q({})]).who, null);
+  assert.equal(play(g, buzz('bob'), [q({})]).who, 'bob');
+});
+test('three wrong still leaves the last player in, who can pass', () => {
+  const g = run([q({})], go, buzz('ann'), ...pick('x'), buzz('bob'), ...pick('y'), buzz('cat'), ...pick('z'));
+  assert.equal(g.phase, 'open'); assert.equal(g.shown, false);
+  const p = play(g, { do: 'pass' }, [q({})]);
+  assert.deepEqual([p.phase, p.winner, p.shown], ['done', null, true]);
+});
+test('everyone wrong ends the question', () => {
+  const qs = [q({ type: 'open' })], no: Action = { do: 'say', right: false };
+  const g = run(qs, go, buzz('ann'), no, buzz('bob'), no, buzz('cat'), no, buzz('dee'), no);
+  assert.deepEqual([g.phase, g.winner, g.scores.dee], ['done', null, 0]);
+});
+test('one wrong guess settles true or false', () => {
+  const g = run([q({ type: 'truefalse', answer: 'TRUE', wrong: [] })], go, buzz('ann'), ...pick('False'));
+  assert.deepEqual([g.phase, g.winner], ['done', null]);
+  assert.equal(run([q({ type: 'truefalse', answer: 'true', wrong: [] })], go, buzz('ann'), ...pick('True')).winner, 'ann');
+});
+test('the clock waits while someone answers, gives the rest a fair go, then ends the question', () => {
+  const qs = [q({ seconds: 3 })], tick: Action = { do: 'tick' };
+  let g = run(qs, go, tick, buzz('ann'), tick, tick, tick);
+  assert.equal(g.left, 2);
+  g = pick('x').reduce((s, a) => play(s, a, qs), g);
+  assert.equal(g.left, 5);
+  for (let i = 0; i < 5; i++) g = play(g, tick, qs);
+  assert.deepEqual([g.phase, g.winner], ['done', null]);
+});
+test('no countdown means no time limit', () => {
+  const g = run([q({ seconds: 0 })], go, { do: 'tick' }, { do: 'tick' });
+  assert.equal(g.phase, 'open');
+});
+test('closest number: show the answer, then tap the nearest', () => {
+  const qs = [q({ type: 'closest', answer: '334', seconds: 1 })];
+  let g = run(qs, go, buzz('ann'), { do: 'tick' });
+  assert.deepEqual([g.phase, g.who], ['open', null]);
+  g = play(play(g, { do: 'show' }, qs), buzz('bob'), qs);
+  assert.deepEqual([g.winner, g.scores.bob], ['bob', 20]);
+});
+test('put in order is judged from the taps, and a tap can be taken back', () => {
+  const qs = [q({ type: 'order', answer: 'one\ntwo\nthree' })];
+  assert.notDeepEqual(options(qs[0]), ['one', 'two', 'three']);
+  const tap = (option: string): Action => ({ do: 'pick', option });
+  let g = run(qs, go, buzz('ann'), tap('two'), tap('two'), tap('one'), tap('two'), tap('three'), { do: 'judge' });
+  assert.equal(g.winner, 'ann');
+  g = run(qs, go, buzz('ann'), tap('two'), tap('one'), tap('three'), { do: 'judge' });
+  assert.deepEqual([g.out, g.sequence, g.bad], [['ann'], [], []]);
+});
+test('a wrong answer once the answer is on screen ends the question', () => {
+  const g = run([q({ type: 'open' })], go, buzz('ann'), { do: 'show' }, { do: 'say', right: false });
+  assert.equal(g.phase, 'done');
+});
+test('undo takes back a mistake, score included', () => {
+  const qs = [q({})];
+  let g = run(qs, go, buzz('ann'), ...pick('right'));
+  g = play(play(g, { do: 'undo' }, qs), { do: 'undo' }, qs);
+  assert.deepEqual([g.phase, g.who, g.scores.ann], ['open', null, 0]);
+});
+test('each new category gets an introduction, and the quiz ends', () => {
+  const qs = [q({}), q({ id: '2' }), q({ id: '3', category: 'B' })];
+  let g = run(qs, go, { do: 'pass' }, { do: 'next' });
+  assert.equal(g.phase, 'open');
+  g = [{ do: 'pass' }, { do: 'next' }].reduce((s, a) => play(s, a as Action, qs), g);
+  assert.equal(g.phase, 'intro');
+  g = [go, { do: 'pass' }, { do: 'next' }].reduce((s, a) => play(s, a as Action, qs), g);
+  assert.equal(g.phase, 'over');
+});
+test('players level on points share a place', () => {
+  assert.deepEqual(standings({ a: 10, b: 30, c: 30, d: 0 }).map(s => [s.id, s.place]), [['b', 1], ['c', 1], ['a', 3], ['d', 4]]);
+});
