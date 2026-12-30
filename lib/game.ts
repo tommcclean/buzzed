@@ -60,8 +60,8 @@ function step(g: Snapshot, a: Action, questions: Question[]): Snapshot {
   });
   const wrong = (): Snapshot => {
     const out = [...g.out, g.who!], next = { ...g, out, bad: g.picked && q.type !== 'order' ? [...g.bad, g.picked] : g.bad };
-    // Nobody is left, the answer is already on screen, or only one of two answers remains.
-    if (out.length >= Object.keys(g.scores).length || g.shown || q.type === 'truefalse') return { ...end(null), out, bad: next.bad };
+    // Nobody is left, or the answer is already on screen.
+    if (out.length >= Object.keys(g.scores).length || g.shown) return { ...end(null), out, bad: next.bad };
     return { ...next, who: null, picked: null, sequence: [], left: q.seconds ? Math.max(g.left, 5) : 0 };
   };
 

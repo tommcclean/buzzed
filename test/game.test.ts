@@ -29,9 +29,11 @@ test('everyone wrong ends the question', () => {
   const g = run(qs, go, buzz('ann'), no, buzz('bob'), no, buzz('cat'), no, buzz('dee'), no);
   assert.deepEqual([g.phase, g.winner, g.scores.dee], ['done', null, 0]);
 });
-test('one wrong guess settles true or false', () => {
-  const g = run([q({ type: 'truefalse', answer: 'TRUE', wrong: [] })], go, buzz('ann'), ...pick('False'));
-  assert.deepEqual([g.phase, g.winner], ['done', null]);
+test('a wrong true or false still leaves it open for the next to buzz', () => {
+  const qs = [q({ type: 'truefalse', answer: 'TRUE', wrong: [] })], g = run(qs, go, buzz('ann'), ...pick('False'));
+  assert.deepEqual([g.phase, g.out, g.bad, g.shown], ['open', ['ann'], ['False'], false]);
+  const next = [buzz('bob'), ...pick('True')].reduce((s, a) => play(s, a, qs), g);
+  assert.deepEqual([next.phase, next.winner, next.scores.bob], ['done', 'bob', 20]);
   assert.equal(run([q({ type: 'truefalse', answer: 'true', wrong: [] })], go, buzz('ann'), ...pick('True')).winner, 'ann');
 });
 test('the clock waits while someone answers, gives the rest a fair go, then ends the question', () => {

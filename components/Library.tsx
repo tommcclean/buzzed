@@ -13,6 +13,7 @@ const HELP = [
   ['Phones are not connected.', 'Buzzers play out loud from each phone, and the host decides who was first.'],
   ['Running a question.', 'Tap whoever buzzed, then tap the answer they gave. If a question has no choices, tap Right or Wrong yourself.'],
   ['Wrong answers freeze you out.', 'Everyone else can still buzz until the question ends.'],
+  ['No hammering the buzzer.', 'Each phone can buzz 3 times in 5 seconds. After that it shows a short countdown.'],
   ['Putting it on a TV.', 'Turn your iPhone or iPad sideways, then mirror it with AirPlay. On a computer, share this window. Turn on Do Not Disturb first.'],
   ['Everything stays in this browser.', 'Quizzes, photos, scores and recorded buzzers are never uploaded. Export a quiz to keep it safe or move it to another device.'],
   ['Hear nothing?', 'Turn the volume up and silent mode off, and try your buzzer before you start.'],
