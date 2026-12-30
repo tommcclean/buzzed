@@ -69,7 +69,7 @@ async function game(n: number) {
 }
 if (process.argv.includes('ai')) {
   const p = await new P('ai', 'player').me(), at = Date.now(), r = await p.call('ai', { about: '90s music and British food', count: 10 });
-  console.log(r.quiz ? `AI wrote ${r.quiz.questions.length} questions in ${Math.round((Date.now() - at) / 1000)}s:\n` + r.quiz.questions.map((q: any) => `  ${q.type}: ${q.text.replaceAll('\n', ' / ')} = ${q.answer.replaceAll('\n', ', ')}`).join('\n') : `AI failed: ${r.error}`);
+  console.log(r.quiz ? `AI wrote ${r.quiz.questions.length} questions in ${Math.round((Date.now() - at) / 1000)}s:\n` + r.quiz.questions.map((q: any) => `  ${q.type}: ${q.text.replaceAll('\n', ' / ')} = ${q.answer.replaceAll('\n', ', ')}${q.wrong.length ? ` (not ${q.wrong.join(', ')})` : ''}`).join('\n') : `AI failed: ${r.error}`);
   if (!r.quiz) problems.push('AI failed');
 }
 const games = Number(process.argv[2] ?? 12), t = Date.now();

@@ -139,7 +139,7 @@ test('AI writes a quiz that can be edited, and each person gets ten a day', asyn
   const me = await Person.make(), ask = (about: string) => me.call('ai', 'POST', { about, count: 10 });
   assert.equal((await ask('')).status, 400);
   const { quiz } = await (await ask('pets')).json() as any;
-  assert.deepEqual([quiz.title, quiz.questions.length, quiz.categories[0].name], ['Pets', 3, 'Pets']);
+  assert.deepEqual([quiz.title, quiz.questions.length, quiz.categories[0].name], ['Pets', 5, 'Pets']);
   assert.equal((await ask('nonsense')).status, 502);
   const rest = await Promise.all(Array.from({ length: 12 }, () => ask('pets')));
   assert.equal(rest.filter(r => r.status === 200).length, 8);
