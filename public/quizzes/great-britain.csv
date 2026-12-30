@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Places,Multiple Choice,What is the highest mountain in the UK?,Ben Nevis,Snowdon | Scafell Pike | Cairn Gorm,10,20
+Places,Multiple Choice,What is the longest river in the UK?,Severn,Thames | Trent | Tay,10,20
+Places,Multiple Choice,In which city is the Royal Mile?,Edinburgh,Glasgow | York | Bath,10,20
+Places,Put in Order,North to south,Edinburgh | Newcastle | Birmingham | Brighton,,20,40
+Seaside and Countryside,Multiple Choice,Which seaside town has a famous Tower and Illuminations?,Blackpool,Brighton | Skegness | Scarborough,10,20
+Seaside and Countryside,Multiple Choice,Which county is Weston-super-Mare in?,Somerset,Devon | Dorset | Cornwall,10,20
+Seaside and Countryside,Multiple Choice,Which is the largest lake in England?,Windermere,Ullswater | Coniston Water | Derwentwater,20,20
+Seaside and Countryside,Multiple Choice,In which county is Stonehenge?,Wiltshire,Hampshire | Kent | Norfolk,10,20
+People and Accents,Multiple Choice,What do you call someone from Liverpool?,A Scouser,A Geordie | A Brummie | A Mancunian,10,20
+People and Accents,Multiple Choice,What do you call someone from Newcastle?,A Geordie,A Scouser | A Cockney | A Brummie,10,20
+People and Accents,Multiple Choice,Which flower is the emblem of Scotland?,Thistle,Rose | Daffodil | Shamrock,10,20
+People and Accents,True or False,St David is the patron saint of Wales,True,,10,15

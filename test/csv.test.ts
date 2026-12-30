@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SAMPLE, parseCsv, quizFromCsv, quizToCsv, unwrap } from '../lib/csv.ts';
 import { TYPES, options, problem, rightAnswer, running } from '../lib/quiz.ts';
-import { SAMPLES } from '../lib/samples.ts';
+import { SAMPLES, THEMES } from '../lib/samples.ts';
 
 test('quotes, commas and new lines inside a cell survive', () => {
   assert.deepEqual(parseCsv('a,"b, ""c""\nd",e\r\nf,,g'), [['a', 'b, "c"\nd', 'e'], ['f', '', 'g']]);
@@ -39,7 +39,9 @@ test('CSV is found inside an AI reply', () => {
 });
 test('every built-in quiz is listed, complete and playable', () => {
   assert.deepEqual(readdirSync('public/quizzes').sort(), SAMPLES.map(s => `${s.slug}.csv`).sort());
+  for (const t of THEMES) assert.ok(SAMPLES.some(s => s.theme === t.id), t.id);
   for (const s of SAMPLES) {
+    assert.ok(THEMES.some(t => t.id === s.theme), s.slug);
     const { quiz, error } = quizFromCsv(readFileSync(`public/quizzes/${s.slug}.csv`, 'utf8'), s.title);
     assert.equal(error, undefined);
     for (const q of quiz.questions) {

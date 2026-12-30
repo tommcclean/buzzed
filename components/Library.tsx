@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { SAMPLES } from '../lib/samples.ts';
+import { SAMPLES, THEMES } from '../lib/samples.ts';
 import { loadQuiz, saveQuiz, useReady, useStored } from '../lib/store.ts';
 import { newId, problem, running, type Quiz } from '../lib/quiz.ts';
 import { quizToCsv } from '../lib/csv.ts';
@@ -28,6 +28,7 @@ const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? on
 export default function Library() {
   const [quizzes, setQuizzes] = useStored('quizzes'), [saved, setSaved] = useStored('game'), ready = useReady(), router = useRouter();
   const [sample, setSample] = useState<(typeof SAMPLES)[number] | null>(null);
+  const [theme, setTheme] = useState<(typeof THEMES)[number] | null>(null);
   const [gone, setGone] = useState<Quiz[] | null>(null);
 
   const add = () => {
@@ -45,8 +46,10 @@ export default function Library() {
     {ready && saved && saved.game.phase !== 'over' && <div className="panel bar resume"><div className="g"><strong>{saved.quiz.title}</strong><br />You&rsquo;re part way through this one</div>
       <button className="b line" onClick={() => setSaved(null)}>Discard</button><Link className="b gold" href="/play/?resume=1">Carry On</Link></div>}
     <div className="lib"><div>
-      <h2 className="h">Ready to play</h2>
-      <div className="tiles">{SAMPLES.map((s, i) => <button key={s.slug} className="tile" onClick={() => setSample(s)} style={{ background: s.bg, color: s.ink, animationDelay: `${i * .07}s` }}><span className="s">{s.title}</span><span>{s.blurb}</span></button>)}</div>
+      {theme ? <div className="bar tight hd"><h2 className="h g">{theme.title}</h2><button className="b line" onClick={() => setTheme(null)}>All Themes</button></div> : <h2 className="h">Pick a theme</h2>}
+      {theme ? <div className="tiles" key={theme.id}>{SAMPLES.filter(s => s.theme === theme.id).map((s, i) => <button key={s.slug} className="tile" onClick={() => setSample(s)} style={{ background: theme.bg, color: theme.ink, animationDelay: `${i * .07}s` }}><span className="s">{s.title}</span><span>{s.blurb}</span></button>)}</div>
+        : <div className="tiles">{THEMES.map((t, i) => <button key={t.id} className="tile" onClick={() => setTheme(t)} style={{ background: t.bg, color: t.ink, animationDelay: `${i * .05}s` }}><span className="s">{t.title}</span><span>{t.blurb}</span><span className="num-of">{count(SAMPLES.filter(s => s.theme === t.id).length, 'quiz', 'quizzes')}</span></button>)}
+          <button className="tile dashed" onClick={() => setSample(SAMPLES[Math.floor(Math.random() * SAMPLES.length)])} style={{ animationDelay: '.55s' }}><span className="s">Surprise Me</span><span>Pick one at random</span></button></div>}
       <h2 className="h">Your quizzes</h2>
       {ready && !quizzes.length && <div className="panel empty"><p>Quizzes you make or import show up here.</p><div className="bar"><button className="b red" onClick={add}>New Quiz</button><Link className="b line" href="/import/">Import CSV</Link></div></div>}
       <div className="stack">{ready && quizzes.map(q => {

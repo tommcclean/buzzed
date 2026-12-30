@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Capitals,Multiple Choice,What is the capital of Canada?,Ottawa,Toronto | Vancouver | Montreal,10,20
+Capitals,Multiple Choice,What is the capital of Spain?,Madrid,Barcelona | Seville | Valencia,10,20
+Capitals,Multiple Choice,What is the capital of New Zealand?,Wellington,Auckland | Christchurch | Dunedin,20,20
+Capitals,Multiple Choice,What is the capital of Turkey?,Ankara,Istanbul | Izmir | Antalya,20,20
+Land and Sea,Multiple Choice,Which is the largest ocean?,Pacific,Atlantic | Indian | Arctic,10,20
+Land and Sea,Multiple Choice,Which is the largest country by area?,Russia,Canada | China | United States,10,20
+Land and Sea,Multiple Choice,What is the tallest mountain above sea level?,Everest,K2 | Kilimanjaro | Mont Blanc,10,20
+Land and Sea,Put in Order,Largest continent to smallest,Asia | Africa | North America | Europe,,20,40
+Landmarks,Multiple Choice,In which country is Machu Picchu?,Peru,Chile | Mexico | Bolivia,10,20
+Landmarks,Multiple Choice,In which city is the Sagrada Família?,Barcelona,Madrid | Lisbon | Rome,10,20
+Landmarks,Multiple Choice,In which country are the ruins of Petra?,Jordan,Egypt | Greece | Morocco,10,20
+Landmarks,Three Clues,I was a gift from France | I stand in New York harbour | I hold up a torch,Statue of Liberty,,20,45

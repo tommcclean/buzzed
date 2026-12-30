@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+World Cups,Multiple Choice,Which country has won the men's World Cup the most times?,Brazil,Germany | Italy | Argentina,10,20
+World Cups,Multiple Choice,Who scored a hat-trick for England in the 1966 final?,Geoff Hurst,Bobby Charlton | Martin Peters | Roger Hunt,10,20
+World Cups,Multiple Choice,Which country hosted the 2010 World Cup?,South Africa,Brazil | Germany | Russia,20,20
+World Cups,True or False,Wales played at the 1958 World Cup,True,,10,15
+English Football,Multiple Choice,Which club plays home games at Anfield?,Liverpool,Everton | Manchester City | Leeds United,10,20
+English Football,Multiple Choice,Which club won the Premier League in 2016 at odds of 5000 to 1?,Leicester City,Southampton | West Ham United | Stoke City,10,20
+English Football,Multiple Choice,Which club is nicknamed the Magpies?,Newcastle United,Nottingham Forest | Sunderland | Derby County,10,20
+English Football,Multiple Choice,Which club went the whole 2003-04 Premier League season unbeaten?,Arsenal,Chelsea | Manchester United | Liverpool,20,20
+The Rules,Multiple Choice,How many players does each team start with?,11,10 | 12 | 9,10,20
+The Rules,Closest Number,How many yards is the penalty spot from the goal line?,12,,20,30
+The Rules,True or False,A player can't be offside from a throw-in,True,,10,15
+The Rules,Three Clues,I carry a whistle | I carry two coloured cards | I am in charge of the match,Referee,,20,45

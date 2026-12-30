@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+The Solar System,Multiple Choice,Which planet is closest to the Sun?,Mercury,Venus | Mars | Earth,10,20
+The Solar System,Multiple Choice,Which planet is known as the Red Planet?,Mars,Jupiter | Venus | Saturn,10,20
+The Solar System,Closest Number,How many planets are there in our solar system?,8,,20,30
+The Solar System,Put in Order,Closest to the Sun first,Venus | Earth | Mars | Jupiter | Saturn,,20,40
+Explorers,Multiple Choice,What was the name of the mission that first landed people on the Moon?,Apollo 11,Apollo 13 | Gemini 4 | Vostok 1,10,20
+Explorers,Multiple Choice,Who was the first British person in space?,Helen Sharman,Tim Peake | Michael Foale | Piers Sellers,10,20
+Explorers,Multiple Choice,What was the first dog to orbit the Earth called?,Laika,Belka | Strelka | Lassie,20,20
+Explorers,Multiple Choice,What was the first artificial satellite called?,Sputnik,Hubble | Voyager | Skylab,10,20
+Stars and Beyond,Multiple Choice,What is the name of our galaxy?,The Milky Way,Andromeda | The Whirlpool | Orion,10,20
+Stars and Beyond,Multiple Choice,What is the Sun?,A star,A planet | A comet | A moon,10,20
+Stars and Beyond,Multiple Choice,How long does sunlight take to reach Earth?,About 8 minutes,About 8 seconds | About 8 hours | About 8 days,20,20
+Stars and Beyond,True or False,A day on Venus is longer than its year,True,,10,15

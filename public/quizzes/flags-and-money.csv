@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Flags,Multiple Choice,Which animal is on the flag of Wales?,A dragon,A lion | A unicorn | An eagle,10,20
+Flags,Multiple Choice,Which country's flag is a red circle on white?,Japan,Turkey | Switzerland | Denmark,10,20
+Flags,Multiple Choice,What leaf is on the flag of Canada?,Maple,Oak | Fern | Fig,10,20
+Flags,Multiple Choice,Which is the only country whose flag isn't a rectangle or a square?,Nepal,Bhutan | Switzerland | Qatar,20,20
+Money,Multiple Choice,What is the currency of Japan?,Yen,Won | Yuan | Baht,10,20
+Money,Multiple Choice,What is the currency of Switzerland?,Franc,Euro | Krone | Mark,10,20
+Money,Multiple Choice,What is the currency of India?,Rupee,Dinar | Rand | Peso,10,20
+Money,Odd One Out,Which of these countries does not use the euro?,Denmark,Ireland | Finland | Portugal,20,25
+Languages,Multiple Choice,What language is mainly spoken in Brazil?,Portuguese,Spanish | French | English,10,20
+Languages,Multiple Choice,Which of these is an official language of Belgium?,Dutch,Danish | Italian | Luxembourgish,20,20
+Languages,Multiple Choice,What does ciao mean?,Hello or goodbye,Please | Thank you | Cheers,10,20
+Languages,True or False,Gracias means thank you in Spanish,True,,10,15

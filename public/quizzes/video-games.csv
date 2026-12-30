@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Classics,Multiple Choice,What colour is Pac-Man?,Yellow,Red | Blue | Green,10,20
+Classics,Multiple Choice,Which game has falling blocks called tetrominoes?,Tetris,Snake | Pong | Breakout,10,20
+Classics,Multiple Choice,What is Mario's brother called?,Luigi,Wario | Toad | Yoshi,10,20
+Classics,Multiple Choice,What kind of animal is Sonic?,A hedgehog,A fox | An echidna | A rabbit,10,20
+Characters,Multiple Choice,Who is the hero of the Tomb Raider games?,Lara Croft,Samus Aran | Jill Valentine | Princess Zelda,10,20
+Characters,Multiple Choice,Which Pokémon is yellow with a tail like a lightning bolt?,Pikachu,Charmander | Squirtle | Eevee,10,20
+Characters,Multiple Choice,What is the hero of the Legend of Zelda games called?,Link,Zelda | Ganon | Epona,20,20
+Characters,Three Clues,I am green | I explode | I creep up on you in Minecraft,Creeper,,20,45
+Makers,Multiple Choice,Which company makes the PlayStation?,Sony,Nintendo | Microsoft | Sega,10,20
+Makers,Multiple Choice,Which company makes the Xbox?,Microsoft,Sony | Atari | Nintendo,10,20
+Makers,Put in Order,Earliest first,Game Boy | Nintendo 64 | Wii | Switch,,20,40
+Makers,True or False,Nintendo made playing cards before video games,True,,10,15

@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+The Games,Multiple Choice,How many rings are on the Olympic flag?,5,4 | 6 | 7,10,20
+The Games,Multiple Choice,Which city hosted the 2012 Summer Olympics?,London,Beijing | Athens | Rio de Janeiro,10,20
+The Games,Multiple Choice,Which city hosted the first modern Olympics in 1896?,Athens,Paris | London | Rome,20,20
+The Games,Put in Order,Earliest first,Sydney | Athens | Beijing | London | Rio de Janeiro,,20,40
+Champions,Multiple Choice,Which country does Usain Bolt come from?,Jamaica,Trinidad and Tobago | Barbados | Bahamas,10,20
+Champions,Multiple Choice,In which sport did Michael Phelps win his medals?,Swimming,Rowing | Cycling | Diving,10,20
+Champions,Multiple Choice,In which sport did Tom Daley win gold for Britain?,Diving,Gymnastics | Swimming | Trampolining,10,20
+Champions,Multiple Choice,Which gymnast scored the first perfect 10 at the Olympics in 1976?,Nadia Comăneci,Olga Korbut | Simone Biles | Mary Lou Retton,20,20
+The Events,Closest Number,How many events are there in a decathlon?,10,,20,30
+The Events,Multiple Choice,Which of these is a Winter Olympic sport?,Curling,Archery | Fencing | Judo,10,20
+The Events,Odd One Out,Which of these is not part of a modern triathlon?,Rowing,Swimming | Cycling | Running,20,25
+The Events,True or False,Tug of war was once an Olympic sport,True,,10,15
