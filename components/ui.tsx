@@ -21,7 +21,7 @@ export function Confetti() {
 /** A centred pop-up. Escape, the backdrop and Close all close it. */
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => d?.close(); }, []);
+  useEffect(() => { const d = ref.current; if (d && !d.open) { d.showModal(); d.querySelector<HTMLElement>('[data-focus]')?.focus(); } return () => d?.close(); }, []);
   return <dialog ref={ref} className="modal" aria-label={title} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === ref.current) close(); }}>
     <div className="modal-in"><div className="bar tight"><h2 className="s g">{title}</h2><button className="b soft" onClick={close}>Close</button></div>{children}</div>
   </dialog>;

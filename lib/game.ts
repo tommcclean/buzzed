@@ -1,5 +1,5 @@
 // The rules of play, with no screen or clock in them.
-import { hasOptions, lines, rightAnswer, options, type Question } from './quiz.ts';
+import { hasOptions, lines, rightAnswer, options, toNumber, type Question } from './quiz.ts';
 
 export type Snapshot = {
   k: number;
@@ -15,6 +15,8 @@ export type Snapshot = {
   /** Wrong answers already given. */
   bad: string[];
   winner: string | null;
+  /** Closest Number: what each player guessed. */
+  guesses: Record<string, number>;
   /** The answer is on screen. */
   shown: boolean;
   clue: number;
@@ -25,35 +27,45 @@ export type Snapshot = {
 export type Game = Snapshot & { past: Snapshot[] };
 
 export type Action =
-  | { do: 'go' } | { do: 'buzz'; id: string } | { do: 'unbuzz' } | { do: 'pick'; option: string } | { do: 'judge' } | { do: 'say'; right: boolean } | { do: 'late' }
+  | { do: 'go' } | { do: 'buzz'; id: string } | { do: 'unbuzz' } | { do: 'pick'; option: string } | { do: 'judge' } | { do: 'say'; right: boolean } | { do: 'late' } | { do: 'guess'; id: string; value: number }
   | { do: 'show' } | { do: 'clue' } | { do: 'pass' } | { do: 'tick' } | { do: 'pause' } | { do: 'next' } | { do: 'undo' }
   | { do: 'score'; id: string; by: number };
 
 const fresh = (k: number, questions: Question[], scores: Record<string, number>): Snapshot => ({
   k, phase: k >= questions.length ? 'over' : k === 0 || questions[k].category !== questions[k - 1].category ? 'intro' : 'open',
-  who: null, picked: null, sequence: [], out: [], bad: [], winner: null, shown: false, clue: 1, left: questions[k]?.seconds ?? 0, paused: false, scores,
+  who: null, picked: null, sequence: [], out: [], bad: [], winner: null, guesses: {}, shown: false, clue: 1, left: questions[k]?.seconds ?? 0, paused: false, scores,
 });
 
 export function start(questions: Question[], players: string[]): Game {
   return { ...fresh(0, questions, Object.fromEntries(players.map(p => [p, 0]))), past: [] };
 }
 
+/** What the host can switch on before the quiz. */
+export type Rules = { penalty?: boolean };
+
 const HISTORY = 30, QUIET = new Set(['tick', 'judge', 'go', 'pause']);
 
-export function play(g: Game, a: Action, questions: Question[]): Game {
+export function play(g: Game, a: Action, questions: Question[], rules: Rules = {}): Game {
   if (a.do === 'undo') {
     const [last, ...past] = g.past;
     return last ? { ...last, past } : g;
   }
-  const { past, ...now } = g, after = step(now, a, questions);
+  const { past, ...now } = g, after = step(now, a, questions, rules);
   if (after === now) return g;
   return { ...after, past: QUIET.has(a.do) ? past : [now, ...past].slice(0, HISTORY) };
 }
 
+/** Closest Number: whoever guessed nearest. More than one when they are level. */
+export function nearest(g: Snapshot, q: Question): string[] {
+  const off = Object.entries(g.guesses ?? {}).map(([id, n]) => ({ id, by: Math.abs(n - toNumber(q.answer)) })), best = Math.min(...off.map(x => x.by));
+  return off.filter(x => x.by === best).map(x => x.id);
+}
+/** Everyone else is frozen out, so this player was picked without buzzing. */
+export const lastOne = (g: Snapshot) => !!g.who && g.out.length > 0 && g.out.length === Object.keys(g.scores).length - 1;
 /** Somebody has buzzed and hasn't answered yet. Once the answer is on screen the host is only judging it. */
 export const answering = (g: Snapshot) => g.phase === 'open' && !!g.who && !g.picked && !g.sequence.length && !g.shown;
 
-function step(g: Snapshot, a: Action, questions: Question[]): Snapshot {
+function step(g: Snapshot, a: Action, questions: Question[], rules: Rules): Snapshot {
   const q = questions[g.k];
   if (a.do === 'score') return { ...g, scores: { ...g.scores, [a.id]: (g.scores[a.id] ?? 0) + a.by } };
   if (!q) return g;
@@ -61,19 +73,20 @@ function step(g: Snapshot, a: Action, questions: Question[]): Snapshot {
     ...g, phase: 'done', who: null, picked: null, winner, shown: true, paused: false,
     scores: winner ? { ...g.scores, [winner]: (g.scores[winner] ?? 0) + q.points } : g.scores,
   });
-  const wrong = (): Snapshot => {
-    const out = [...g.out, g.who!], next = { ...g, out, bad: g.picked && q.type !== 'order' ? [...g.bad, g.picked] : g.bad };
+  // Only a wrong answer costs points. Running out of time just freezes the player out.
+  const wrong = (cost = rules.penalty ? Math.round(q.points / 2) : 0): Snapshot => {
+    const out = [...g.out, g.who!], scores = { ...g.scores, [g.who!]: g.scores[g.who!] - cost }, next = { ...g, out, scores, bad: g.picked && q.type !== 'order' ? [...g.bad, g.picked] : g.bad };
     // Nobody is left, or the answer is already on screen.
-    if (out.length >= Object.keys(g.scores).length || g.shown) return { ...end(null), out, bad: next.bad };
-    return { ...next, who: null, picked: null, sequence: [], left: q.seconds ? Math.max(g.left, 5) : 0 };
+    if (out.length >= Object.keys(g.scores).length || g.shown) return { ...end(null), out, scores, bad: next.bad };
+    const left = Object.keys(scores).filter(id => !out.includes(id));
+    return { ...next, who: left.length === 1 ? left[0] : null, picked: null, sequence: [], left: q.seconds ? Math.max(g.left, 5) : 0 };
   };
 
   switch (a.do) {
     case 'go': return g.phase === 'intro' ? { ...g, phase: 'open' } : g;
     case 'buzz':
       if (!open || g.picked || g.out.includes(a.id) || g.who === a.id || !(a.id in g.scores)) return g;
-      // Closest Number has no buzzing: everyone guesses, the answer is shown, then the host taps who was nearest.
-      if (q.type === 'closest') return g.shown ? end(a.id) : g;
+      if (q.type === 'closest') return g; // Nobody buzzes: everyone guesses.
       return { ...g, who: a.id, sequence: [], paused: false };
     case 'unbuzz': return open && g.who ? { ...g, who: null, picked: null, sequence: [] } : g;
     case 'pick': {
@@ -90,8 +103,14 @@ function step(g: Snapshot, a: Action, questions: Question[]): Snapshot {
     }
     case 'say': return open && g.who && !hasOptions(q.type) && q.type !== 'truefalse' && q.type !== 'order' ? (a.right ? end(g.who) : wrong()) : g;
     // Too slow to answer. An answer already being put in still counts.
-    case 'late': return answering(g) ? wrong() : g;
-    case 'show': return open && !g.shown ? { ...g, shown: true } : g;
+    case 'late': return answering(g) ? wrong(0) : g;
+    case 'guess': return open && q.type === 'closest' && a.id in g.scores && Number.isFinite(a.value) ? { ...g, guesses: { ...g.guesses, [a.id]: a.value } } : g;
+    case 'show':
+      if (open && q.type === 'closest') {
+        const won = nearest(g, q);
+        return won.length ? { ...end(won[0]), scores: Object.fromEntries(Object.entries(g.scores).map(([id, n]) => [id, won.includes(id) ? n + q.points : n])) } : g;
+      }
+      return open && !g.shown ? { ...g, shown: true } : g;
     case 'clue': return open && q.type === 'clues' && g.clue < lines(q.text).length ? { ...g, clue: g.clue + 1 } : g;
     case 'pass': return open ? end(null) : g;
     case 'pause': return open && !g.who ? { ...g, paused: !g.paused } : g;

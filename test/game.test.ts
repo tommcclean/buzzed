@@ -49,12 +49,29 @@ test('no countdown means no time limit', () => {
   const g = run([q({ seconds: 0 })], go, { do: 'tick' }, { do: 'tick' });
   assert.equal(g.phase, 'open');
 });
-test('closest number: show the answer, then tap the nearest', () => {
-  const qs = [q({ type: 'closest', answer: '334', seconds: 1 })];
-  let g = run(qs, go, buzz('ann'), { do: 'tick' });
-  assert.deepEqual([g.phase, g.who], ['open', null]);
-  g = play(play(g, { do: 'show' }, qs), buzz('bob'), qs);
-  assert.deepEqual([g.winner, g.scores.bob], ['bob', 20]);
+test('closest number: put in the guesses, then the nearest wins, and level guesses both score', () => {
+  const qs = [q({ type: 'closest', answer: '334', seconds: 1 })], guess = (id: string, value: number): Action => ({ do: 'guess', id, value });
+  let g = run(qs, go, buzz('ann'), { do: 'show' }, { do: 'tick' });
+  assert.deepEqual([g.phase, g.who, g.shown], ['open', null, false]);
+  g = run(qs, go, guess('ann', 300), guess('bob', 999), guess('bob', 340), { do: 'show' });
+  assert.deepEqual([g.phase, g.winner, g.scores.ann, g.scores.bob], ['done', 'bob', 0, 20]);
+  g = run(qs, go, guess('ann', 324), guess('bob', 344), guess('cat', 1), { do: 'show' });
+  assert.deepEqual([g.scores.ann, g.scores.bob, g.scores.cat], [20, 20, 0]);
+});
+test('the last player left is picked without buzzing', () => {
+  const g = run([q({})], go, buzz('ann'), ...pick('x'), buzz('bob'), ...pick('y'));
+  assert.equal(g.who, null);
+  const last = [buzz('cat'), { do: 'late' } as Action].reduce((s, a) => play(s, a, [q({})]), g);
+  assert.deepEqual([last.phase, last.who], ['open', 'dee']);
+});
+test('losing half the points is optional, only for wrong answers, and can be undone', () => {
+  const qs = [q({})], on = (...as: Action[]) => as.reduce<Game>((g, a) => play(g, a, qs, { penalty: true }), start(qs, ['ann', 'bob']));
+  let g = on(go, buzz('ann'), ...pick('x'));
+  assert.equal(g.scores.ann, -10);
+  assert.equal(play(g, { do: 'late' }, qs, { penalty: true }).scores.bob, 0);
+  g = [...pick('y')].reduce((s, a) => play(s, a, qs, { penalty: true }), g);
+  assert.deepEqual([g.phase, g.scores.ann, g.scores.bob], ['done', -10, -10]);
+  assert.equal(run(qs, go, buzz('ann'), ...pick('x')).scores.ann, 0);
 });
 test('put in order is judged from the taps, and a tap can be taken back', () => {
   const qs = [q({ type: 'order', answer: 'one\ntwo\nthree' })];

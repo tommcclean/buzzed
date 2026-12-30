@@ -6,7 +6,7 @@ import { newId, running, type Quiz } from '../lib/quiz.ts';
 import { start } from '../lib/game.ts';
 import { shrinkPhoto } from '../lib/hooks.ts';
 import { wake } from '../lib/sounds.ts';
-import { Avatar, Toast, widest } from './ui.tsx';
+import { Avatar, Modal, Toast, widest } from './ui.tsx';
 import { QuizScreen } from './QuizScreen.tsx';
 
 const LIMITS = [3, 5, 7, 10, 0];
@@ -36,7 +36,7 @@ export default function Play() {
 }
 
 function Players({ quiz, begin }: { quiz: Quiz; begin: (players: Player[]) => void }) {
-  const [players, setPlayers] = useStored('players'), [name, setName] = useState(''), [wait, setWait] = useStored('wait'), [limit, setLimit] = useStored('answer'), [note, setNote] = useState<{ message: string; undo?: () => void } | null>(null);
+  const [players, setPlayers] = useStored('players'), [name, setName] = useState(''), [wait, setWait] = useStored('wait'), [limit, setLimit] = useStored('answer'), [penalty, setPenalty] = useStored('penalty'), [open, setOpen] = useState(false), [note, setNote] = useState<{ message: string; undo?: () => void } | null>(null);
   const on = players.filter(p => p.playing);
   const change = (id: string, over: Partial<Player>) => setPlayers(players.map(p => (p.id === id ? { ...p, ...over } : p)));
   const add = () => {
@@ -57,8 +57,12 @@ function Players({ quiz, begin }: { quiz: Quiz; begin: (players: Player[]) => vo
         <button className="b out x" aria-label={`Remove ${p.name}`} onClick={() => { setNote({ message: `${p.name} removed`, undo: () => setPlayers(players) }); setPlayers(players.filter(x => x.id !== p.id)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div></div>
     </section>)}</div> : <div className="blocks none"><p className="s">Add everyone who&rsquo;s playing</p></div>}
     <form className="bar plf" onSubmit={e => { e.preventDefault(); add(); }}><input className="f g" aria-label="Add a player" placeholder={players.length >= MOST ? `${MOST} players is the most` : 'Add a player'} value={name} maxLength={16} disabled={players.length >= MOST} autoComplete="off" onChange={e => setName(e.target.value)} /><button className="b gold" disabled={!name.trim()}>Add</button>
-      <div className="sets"><select className="f" aria-label="Time to answer after buzzing" value={limit} onChange={e => setLimit(Number(e.target.value))}>{LIMITS.map(s => <option key={s} value={s}>{s ? `Answer within ${s} seconds` : 'No limit on answering'}</option>)}</select>
-        <select className="f" aria-label="After a right answer" value={wait} onChange={e => setWait(Number(e.target.value))}>{WAITS.map(s => <option key={s} value={s}>{s ? `Next question in ${s} seconds` : 'Next question when I tap'}</option>)}</select></div><span className="pln">{quiz.title}, {running(quiz).length} questions. Photos never leave this browser.</span></form>
+      <button type="button" className="b line set" onClick={() => setOpen(true)}>Quiz Settings</button><span className="pln">{quiz.title}, {running(quiz).length} questions. Photos never leave this browser.</span></form>
+    {open && <Modal title="Quiz Settings" close={() => setOpen(false)}>
+      <div className="form"><label htmlFor="lim">Time to answer after buzzing</label><select id="lim" className="f" value={limit} onChange={e => setLimit(Number(e.target.value))}>{LIMITS.map(s => <option key={s} value={s}>{s ? `${s} seconds, then frozen out` : 'No limit'}</option>)}</select>
+        <label htmlFor="nxt">After a right answer</label><select id="nxt" className="f" value={wait} onChange={e => setWait(Number(e.target.value))}>{WAITS.map(s => <option key={s} value={s}>{s ? `Next question in ${s} seconds` : 'Wait for my tap'}</option>)}</select>
+        <label htmlFor="pen">A wrong answer</label><select id="pen" className="f" value={penalty ? 'half' : ''} onChange={e => setPenalty(!!e.target.value)}><option value="">Costs nothing</option><option value="half">Loses half the points</option></select></div>
+      <div className="bar end"><button className="b red" onClick={() => setOpen(false)}>Done</button></div></Modal>}
     {note && <Toast message={note.message} undo={note.undo} done={() => setNote(null)} />}
   </main>;
 }

@@ -10,9 +10,9 @@ import { SAMPLES } from './samples.ts';
 export type Player = { id: string; name: string; colour: string; photo?: string; playing: boolean };
 export type Buzzer = { name: string; sound: string; pitch: number; recording?: string };
 export type SavedGame = { quiz: Quiz; players: Player[]; game: Game };
-type Shape = { quizzes: Quiz[]; players: Player[]; buzzer: Buzzer; game: SavedGame | null; quiet: boolean; /** Seconds before moving on after a right answer. 0 waits for a tap. */ wait: number; /** Seconds a player has to answer once they are tapped. 0 is no limit. */ answer: number };
+type Shape = { quizzes: Quiz[]; players: Player[]; buzzer: Buzzer; game: SavedGame | null; quiet: boolean; /** Seconds before moving on after a right answer. 0 waits for a tap. */ wait: number; /** Seconds a player has to answer once they are tapped. 0 is no limit. */ answer: number; /** A wrong answer costs half the question's points. */ penalty: boolean };
 
-const DEFAULTS: Shape = { quizzes: [], players: [], buzzer: { name: '', sound: 'Bell', pitch: 5 }, game: null, quiet: false, wait: 5, answer: 10 };
+const DEFAULTS: Shape = { quizzes: [], players: [], buzzer: { name: '', sound: 'Bell', pitch: 5 }, game: null, quiet: false, wait: 5, answer: 10, penalty: false };
 const cache = new Map<string, { raw: string | null; value: unknown }>();
 const listeners = new Set<() => void>();
 const full = new Set<(message: string) => void>();
