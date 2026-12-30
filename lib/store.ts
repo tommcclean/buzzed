@@ -7,12 +7,13 @@ import { quizFromCsv } from './csv.ts';
 import { SAMPLES } from './samples.ts';
 
 // Everything Buzzed keeps is in this browser's localStorage. Nothing is sent anywhere.
-export type Player = { id: string; name: string; colour: string; photo?: string; playing: boolean };
-export type Buzzer = { name: string; sound: string; pitch: number; recording?: string };
+export type Player = { id: string; name: string; colour: string; photo?: string; avatar?: number; playing: boolean };
+/** Who this browser belongs to. */
+export type Buzzer = { name: string; sound: string; pitch: number; recording?: string; photo?: string; avatar?: number };
 export type SavedGame = { quiz: Quiz; players: Player[]; game: Game };
-type Shape = { quizzes: Quiz[]; players: Player[]; buzzer: Buzzer; game: SavedGame | null; quiet: boolean; /** Seconds before moving on after a right answer. 0 waits for a tap. */ wait: number; /** Seconds a player has to answer once they are tapped. 0 is no limit. */ answer: number; /** A wrong answer costs half the question's points. */ penalty: boolean };
+type Shape = { quizzes: Quiz[]; players: Player[]; buzzer: Buzzer; game: SavedGame | null; quiet: boolean; /** Seconds before moving on after a right answer. 0 waits for a tap. */ wait: number; /** Seconds a player has to answer once they are tapped. 0 is no limit. */ answer: number; /** A wrong answer costs half the question's points. */ penalty: boolean; toured: boolean; /** Which version of each quiz the server has. */ synced: Record<string, number>; /** The online game this browser is hosting. */ room: { code: string; title: string } | null; /** The online game this browser is playing in. */ seat: string | null };
 
-const DEFAULTS: Shape = { quizzes: [], players: [], buzzer: { name: '', sound: 'Bell', pitch: 5 }, game: null, quiet: false, wait: 5, answer: 10, penalty: false };
+const DEFAULTS: Shape = { quizzes: [], players: [], buzzer: { name: '', sound: 'Bell', pitch: 5 }, game: null, quiet: false, wait: 5, answer: 10, penalty: false, toured: false, synced: {}, room: null, seat: null };
 const cache = new Map<string, { raw: string | null; value: unknown }>();
 const listeners = new Set<() => void>();
 const full = new Set<(message: string) => void>();
@@ -57,7 +58,8 @@ export const useReady = () => useSyncExternalStore(() => () => {}, () => true, (
 /** A value from the address. The page needs a Suspense boundary around it. */
 export const useQuery = (name: string) => useSearchParams().get(name);
 
-export function saveQuiz(quiz: Quiz) {
+export function saveQuiz(changed: Quiz) {
+  const quiz = { ...changed, updated: Date.now() };
   const all = read('quizzes');
   return write('quizzes', all.some(q => q.id === quiz.id) ? all.map(q => (q.id === quiz.id ? quiz : q)) : [quiz, ...all]);
 }

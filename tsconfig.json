@@ -36,6 +36,9 @@
   ],
   "exclude": [
     "node_modules",
-    "out"
+    "out",
+    "api",
+    "functions",
+    "test/live/worker.ts"
   ]
 }

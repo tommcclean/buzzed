@@ -50,6 +50,8 @@ jobs:
         run: |
           npm ci
           node scripts/pages.mjs create
+          # Online games need more permissions than the site does. Without them the site still goes out, with online turned off.
+          node scripts/api.mjs || true
           npm run build
           node scripts/pages.mjs keep
           npx wrangler pages deploy --project-name buzzed-tommcclean --branch main

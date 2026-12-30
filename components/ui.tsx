@@ -1,13 +1,10 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Player } from '../lib/store.ts';
 import { onFull } from '../lib/store.ts';
+import { useSync } from '../lib/online.ts';
+import { Welcome } from './Welcome.tsx';
 
-export function Avatar({ player, frozen }: { player: Pick<Player, 'name' | 'colour' | 'photo'>; frozen?: boolean }) {
-  return <span className={'face' + (frozen ? ' frozen' : '')} style={{ background: player.photo ? undefined : '#cfe6d6' }}>
-    {player.photo ? <img src={player.photo} alt="" /> : <svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="50" dy=".36em" textAnchor="middle">{[...player.name.trim()][0]?.toUpperCase() ?? '?'}</text></svg>}
-  </span>;
-}
+export { Avatar } from './Face.tsx';
 
 /** The longest word in a name, for CSS to size it so words never break. */
 export const widest = (name: string) => ({ '--c': Math.max(4, ...name.split(/\s+/).map(w => w.length)) }) as CSSProperties;
@@ -19,10 +16,10 @@ export function Confetti() {
 }
 
 /** A centred pop-up. Escape, the backdrop and Close all close it. */
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Modal({ title, close, children, wide }: { title: string; close: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) { d.showModal(); d.querySelector<HTMLElement>('[data-focus]')?.focus(); } return () => d?.close(); }, []);
-  return <dialog ref={ref} className="modal" aria-label={title} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === ref.current) close(); }}>
+  return <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} aria-label={title} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === ref.current) close(); }}>
     <div className="modal-in"><div className="bar tight"><h2 className="s g">{title}</h2><button className="b soft" onClick={close}>Close</button></div>{children}</div>
   </dialog>;
 }
@@ -37,5 +34,6 @@ export function Everywhere() {
   const [message, set] = useState('');
   useEffect(() => onFull(set), []);
   useEffect(() => { if (process.env.NODE_ENV === 'production') navigator.serviceWorker?.register('/sw.js').catch(() => {}); }, []);
-  return message ? <Toast message={message} done={() => set('')} /> : null;
+  useSync();
+  return <><Welcome />{message && <Toast message={message} done={() => set('')} />}</>;
 }

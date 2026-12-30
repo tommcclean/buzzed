@@ -7,27 +7,30 @@ import { loadQuiz, saveQuiz, useReady, useStored } from '../lib/store.ts';
 import { newId, problem, running, type Quiz } from '../lib/quiz.ts';
 import { quizToCsv } from '../lib/csv.ts';
 import { download, fileName } from '../lib/hooks.ts';
+import { useServer } from '../lib/online.ts';
+import { AiQuiz } from './AiQuiz.tsx';
+import { TOUR } from './Welcome.tsx';
 import { Modal, Toast } from './ui.tsx';
 
 const HELP = [
-  ['Phones are not connected.', 'Buzzers play out loud from each phone, and the host decides who was first.'],
-  ['Running a question.', 'Tap whoever buzzed, then tap the answer they gave. If a question has no choices, tap Right or Wrong yourself.'],
-  ['Time to answer.', 'Once you tap a player they have 10 seconds to answer, or they are frozen out. Shorten that in Quiz Settings, where you pick the players.'],
-  ['Moving on.', 'After a right answer the next question starts by itself in 5 seconds. Change that, or turn it off, in Quiz Settings.'],
+  ['In one room.', 'Phones are just buzzers and play out loud. The host taps whoever was first, then the answer they gave. If a question has no choices, tap Right or Wrong yourself.'],
+  ['Online.', 'Share the code or the QR code. Everyone buzzes and answers on their own screen, and the first buzz is picked for you. The room closes when you finish.'],
+  ['Time to answer.', 'Whoever buzzes has 10 seconds, or they are frozen out. Shorten that in Quiz Settings.'],
   ['Wrong answers freeze you out.', 'Everyone else can still buzz. If only one player is left, it is their turn straight away. Quiz Settings can also take off half the points.'],
+  ['Moving on.', 'After a right answer the next question starts by itself in 5 seconds. Change that, or turn it off, in Quiz Settings.'],
+  ['Closest Number.', 'Everyone guesses, and the nearest wins. If two are level, both score.'],
   ['No hammering the buzzer.', 'Each phone can buzz 3 times in 5 seconds. After that it shows a short countdown.'],
-  ['Closest Number.', 'Tap each player and put in their guess. Show the answer and the nearest wins. If two are level, both score.'],
   ['Putting it on a TV.', 'Turn your iPhone or iPad sideways, then mirror it with AirPlay. On a computer, share this window. Turn on Do Not Disturb first.'],
-  ['Everything stays in this browser.', 'Quizzes, photos, scores and recorded buzzers are never uploaded. Export a quiz to keep it safe or move it to another device.'],
+  ['Who\u2019s online.', 'A green ring means they are here, orange means away, and red means gone. If somebody drops out they rejoin by themselves.'],
+  ['What is kept.', 'Quizzes you make are saved here and backed up for this browser, with no sign-up. The backup goes if you don\u2019t visit for six months. Photos are only sent when you join an online game, and are deleted when it ends.'],
   ['Hear nothing?', 'Turn the volume up and silent mode off, and try your buzzer before you start.'],
-  ['No picture rounds.', 'Questions are text only.'],
-  ['Works offline.', 'Open it once, then add it to your home screen.'],
 ];
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 export default function Library() {
   const [quizzes, setQuizzes] = useStored('quizzes'), [saved, setSaved] = useStored('game'), ready = useReady(), router = useRouter();
   const [sample, setSample] = useState<(typeof SAMPLES)[number] | null>(null);
+  const [room, setRoom] = useStored('room'), server = useServer(), [ai, setAi] = useState(false);
   const [theme, setTheme] = useState<(typeof THEMES)[number] | null>(null);
   const [gone, setGone] = useState<Quiz[] | null>(null);
 
@@ -42,7 +45,8 @@ export default function Library() {
   const remove = (id: string) => { const before = quizzes; if (setQuizzes(quizzes.filter(q => q.id !== id))) setGone(before); };
 
   return <main className="page">
-    <div className="bar top"><h1 className="s g big">Pick a Quiz</h1><Link className="b line" href="/">Home</Link><button className="b red" onClick={add}>New Quiz</button><Link className="b line" href="/import/">Import CSV</Link></div>
+    <div className="bar top"><h1 className="s g big">Pick a Quiz</h1><Link className="b line" href="/">Home</Link><button className="b red" onClick={add}>New Quiz</button>{server?.ai && <button className="b gold" onClick={() => setAi(true)}>AI Quiz</button>}<Link className="b line" href="/import/">Import CSV</Link></div>
+    {ready && room && <div className="panel bar resume"><div className="g"><strong>{room.title}</strong><br />Your online room {room.code} is still open</div><button className="b line" onClick={() => setRoom(null)}>Forget It</button><Link className="b gold" href={`/play/?room=${room.code}`}>Back to the Room</Link></div>}
     {ready && saved && saved.game.phase !== 'over' && <div className="panel bar resume"><div className="g"><strong>{saved.quiz.title}</strong><br />You&rsquo;re part way through this one</div>
       <button className="b line" onClick={() => setSaved(null)}>Discard</button><Link className="b gold" href="/play/?resume=1">Carry On</Link></div>}
     <div className="lib"><div>
@@ -59,9 +63,10 @@ export default function Library() {
           {n > 0 && <Link className="b red" href={`/play/?quiz=${q.id}`}>Play</Link>}</div>;
       })}</div>
     </div>
-      <section className="help"><h2 className="s">How It Works</h2>{HELP.map(([a, b]) => <p key={a}><strong>{a}</strong> {b}</p>)}</section></div>
+      <section className="help"><h2 className="s">How It Works</h2><button className="b dark" onClick={() => dispatchEvent(new Event(TOUR))}>Take the Tour</button>{HELP.map(([a, b]) => <p key={a}><strong>{a}</strong> {b}</p>)}</section></div>
     {sample && <Modal title={sample.title} close={() => setSample(null)}><p>{sample.blurb}. Play it as it is, or make your own copy and change anything.</p>
       <div className="bar end"><button className="b soft" onClick={() => copy(sample.slug)}>Edit a Copy</button><Link className="b red" href={`/play/?quiz=${sample.slug}`}>Play</Link></div></Modal>}
+    {ai && <AiQuiz close={() => setAi(false)} />}
     {gone && <Toast message="Quiz deleted" undo={() => setQuizzes(gone)} done={() => setGone(null)} />}
   </main>;
 }
