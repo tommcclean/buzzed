@@ -66,7 +66,7 @@ export function useSync() {
 
 export type Guest = { id: string; name: string; colour: string; avatar: number; photo: string | null; sound: string; pitch: number; ready: boolean; since: number | null; left: boolean };
 export type RoomState = {
-  now: number; code: string; title: string; phase: 'lobby' | 'play'; settings: Settings; host: number | null; buzzes: number; buzzer: string | null; you: string;
+  t: 'state';  now: number; code: string; title: string; phase: 'lobby' | 'play'; settings: Settings; host: number | null; buzzes: number; buzzer: string | null; you: string;
   players: Guest[]; game: { view: View | null; g: Shown } | null; timer: { what: NonNullable<Timer>['what']; at: number } | null; held: boolean;
 };
 /** A room seen from outside. `seats` are the places nobody is using, once it has started. */
@@ -91,26 +91,28 @@ export function useRoom(code: string | null, as: 'host' | 'player') {
       ws.onmessage = e => {
         heard = Date.now();
         if (e.data === 'pong') return;
-        const s = JSON.parse(e.data) as RoomState;
+        const s = JSON.parse(e.data) as RoomState | { t: 'bye'; code: number };
+        if (s.t === 'bye') { closed(s.code); ws.close(); return; }
         ahead.current = s.now - Date.now();
         // Photos come from the server under names that change whenever the picture does.
         setState({ ...s, players: s.players.map(p => ({ ...p, photo: p.photo && `/api/photos/${p.photo}` })) }); setLive(true);
       };
-      ws.onclose = e => {
+      const closed = (code: number) => {
         if (socket.current !== ws) return;
         socket.current = null; setLive(false);
         if (stop) return;
-        const why = ({ 4000: 'elsewhere', 4001: 'removed', 4003: 'join', 4004: 'gone' } as Record<number, Ended>)[e.code];
+        const why = ({ 4000: 'elsewhere', 4001: 'removed', 4003: 'join', 4004: 'gone' } as Record<number, Ended>)[code];
         if (why) { stop = true; setEnded(why); return; }
         retry = setTimeout(connect, Math.min(5000, 300 * 2 ** tries++));
       };
+      ws.onclose = e => closed(e.code);
     };
     const beat = setInterval(() => {
       const ws = socket.current;
       if (ws?.readyState !== WebSocket.OPEN) return;
       // Nothing back for a while means the connection has died without saying so.
-      if (Date.now() - heard > 25_000) { socket.current = null; setLive(false); ws.onclose = null; ws.close(); connect(); } else ws.send('ping');
-    }, 10_000);
+      if (Date.now() - heard > 12_000) { socket.current = null; setLive(false); ws.onclose = null; ws.close(); connect(); } else ws.send('ping');
+    }, 4000);
     const back = () => { away(); if (document.visibilityState === 'visible') { tries = 0; const ws = socket.current; if (ws?.readyState === WebSocket.OPEN) ws.send('ping'); else connect(); } };
     void signIn().then(connect);
     document.addEventListener('visibilitychange', back); addEventListener('online', back); addEventListener('pageshow', back);
@@ -121,7 +123,9 @@ export function useRoom(code: string | null, as: 'host' | 'player') {
     };
   }, [code, as]);
   const send = useCallback((m: Record<string, unknown>) => { if (socket.current?.readyState === WebSocket.OPEN) { socket.current.send(JSON.stringify(m)); return true; } return false; }, []);
-  const act = useCallback((a: Action) => { send({ t: 'act', a }); }, [send]);
+  const k = state?.game?.g.k;
+  // Says which question it is for, so a tap that lands just after the quiz has moved on does nothing.
+  const act = useCallback((a: Action) => { send({ t: 'act', a, k }); }, [send, k]);
   return { state, live, ended, send, act, ahead };
 }
 

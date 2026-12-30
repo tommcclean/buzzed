@@ -32,7 +32,7 @@ class Person {
   }
   async live(code: string, as: string) {
     this.ws = new (WebSocket as any)(`${SITE.replace('http', 'ws')}/api/rooms/${code}/live?as=${as}`, { headers: { Cookie: this.cookie, Origin: SITE } });
-    this.ws.onmessage = e => { this.raw = String(e.data); this.state = JSON.parse(this.raw); };
+    this.ws.onmessage = e => { const m = JSON.parse(String(e.data)); if (m.t === 'bye') { this.closed = m.code; return; } this.raw = String(e.data); this.state = m; };
     this.ws.onclose = e => { this.closed = e.code; };
     await new Promise(r => { this.ws.onopen = r; });
   }
@@ -86,6 +86,14 @@ test('a whole online game, from joining to closing', async () => {
   ann.send({ t: 'guess', value: 4000 }); await bob.until(s => annId in s.game.g.guesses, 'a guess');
   assert.equal(bob.state.game.g.guesses[annId], null); assert.ok(!bob.raw.includes('4000') && !bob.raw.includes('4321'));
 
+  // A host who drops out with the menu open doesn't leave the quiz paused.
+  host.send({ t: 'hold', on: true }); await ann.until(s => s.held, 'the pause'); host.ws.close();
+  await ann.until(s => !s.held, 'carrying on'); await host.live(code, 'host');
+  // Paused on purpose, it waits.
+  host.send({ t: 'hold', on: true, keep: true }); await ann.until(s => s.held, 'the pause'); host.ws.close(); await ann.until(s => s.host, 'the host leaving'); assert.equal(ann.state.held, true);
+  await host.live(code, 'host'); host.send({ t: 'hold', on: false }); await ann.until(s => !s.held, 'carrying on');
+  // A tap meant for the last question does nothing to this one.
+  host.send({ t: 'act', a: { do: 'pass' }, k: 0 });
   // Dropping out and coming back keeps your place.
   bob.ws.close(); await ann.until(s => s.players[1].since, 'Bob away');
   await bob.live(code, 'player'); await ann.until(s => s.players[1].since === null, 'Bob back');

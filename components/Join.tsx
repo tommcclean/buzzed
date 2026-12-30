@@ -101,11 +101,11 @@ function Seat({ code, change, again }: { code: string; change: () => void; again
     <p>{mine.ready ? 'The host starts the quiz once everyone is ready.' : 'Volume up, silent mode off.'}</p>{crowd}
     <div className="bar mid"><button className="b line" onClick={change}>Change My Look</button><button className="b line" onClick={() => send({ t: 'leave' })}>Leave</button></div></main>;
   if (g?.phase === 'over') return <><Results scores={g.scores} players={state.players}><p>Thanks for playing!</p><Link className="b gold" href="/">Home</Link></Results>{lost}</>;
-  return <Phone key={g?.k} state={state} left={left} send={send} crowd={crowd} lost={lost} />;
+  return <Phone key={g?.k} live={live} state={state} left={left} send={send} crowd={crowd} lost={lost} />;
 }
 
 /** One question on a player's own screen. */
-function Phone({ state, left, send, crowd, lost }: { state: RoomState; left: number; send: (m: Record<string, unknown>) => boolean; crowd: React.ReactNode; lost: React.ReactNode }) {
+function Phone({ live, state, left, send, crowd, lost }: { live: boolean; state: RoomState; left: number; send: (m: Record<string, unknown>) => boolean; crowd: React.ReactNode; lost: React.ReactNode }) {
   const { view: q, g } = state.game!, me = state.you, [buzzer] = useStored('buzzer'), [text, setText] = useState(''), [sent, setSent] = useState<number | null>(null), [asked, setAsked] = useState(false);
   const what = state.timer?.what, name = (id: string | null) => state.players.find(p => p.id === id)?.name ?? '';
   useEffect(() => { if (g.who !== me) { setAsked(false); setText(''); } }, [g.who, me]);
@@ -125,15 +125,15 @@ function Phone({ state, left, send, crowd, lost }: { state: RoomState; left: num
       {q.right !== null && !opts.length && <p className="s ans">{q.right}</p>}</div>
     {opts.length > 0 && <div className="pho">{opts.map((o, i) => {
       const seq = g.sequence.indexOf(o), chosen = g.picked === o || (order && seq >= 0), right = done && (order || o === q.right), bad = g.bad.includes(o);
-      return <button key={o} className={'opt' + (right ? ' right' : chosen ? ' chosen' : '') + (bad ? ' bad' : done && !right ? ' dim' : '')} disabled={!mine || done || bad || !!g.picked} aria-pressed={chosen} onClick={() => send({ t: 'pick', option: o })}>{order && <span className="num">{done ? i + 1 : seq >= 0 ? seq + 1 : ''}</span>}<span>{o}</span></button>;
+      return <button key={o} className={'opt' + (right ? ' right' : chosen ? ' chosen' : '') + (bad ? ' bad' : done && !right ? ' dim' : '')} disabled={!mine || done || bad || !!g.picked} aria-pressed={chosen} onClick={() => send({ t: 'pick', option: o, k: g.k })}>{order && <span className="num">{done ? i + 1 : seq >= 0 ? seq + 1 : ''}</span>}<span>{o}</span></button>;
     })}</div>}
     <div className="phs" role="status"><span className="g">{say}</span>{clock !== null && <b className={'s' + (clock <= 3 && what !== 'next' ? ' soon' : '')}>{clock}</b>}</div>
     <div className="pha">
-      {closest && !done ? <form onSubmit={e => { e.preventDefault(); if (num !== null && send({ t: 'guess', value: num })) { setSent(num); setText(''); (document.activeElement as HTMLElement | null)?.blur(); } }}><input className="f guess" inputMode="decimal" autoComplete="off" aria-label="Your guess" placeholder={sent !== null ? `You said ${sent}` : 'A number'} maxLength={15} value={text} onChange={e => setText(e.target.value)} /><button className="b gold" disabled={num === null}>{guessed ? 'Change My Guess' : 'Lock It In'}</button></form>
-        : mine && typed && !done ? (g.said ? <p className="s ans">{g.said}</p> : <form onSubmit={e => { e.preventDefault(); if (text.trim()) send({ t: 'said', text }); }}><input className="f guess" autoFocus autoComplete="off" autoCorrect="off" aria-label="Your answer" placeholder="Your answer" maxLength={60} value={text} onChange={e => setText(e.target.value)} /><button className="b gold" disabled={!text.trim()}>Answer</button></form>)
+      {closest && !done ? <form onSubmit={e => { e.preventDefault(); if (num !== null && send({ t: 'guess', value: num, k: g.k })) { setSent(num); setText(''); (document.activeElement as HTMLElement | null)?.blur(); } }}><input className="f guess" inputMode="decimal" autoComplete="off" aria-label="Your guess" placeholder={sent !== null ? `You said ${sent}` : 'A number'} maxLength={15} value={text} onChange={e => setText(e.target.value)} /><button className="b gold" disabled={num === null}>{guessed ? 'Change My Guess' : 'Lock It In'}</button></form>
+        : mine && typed && !done ? (g.said ? <p className="s ans">{g.said}</p> : <form onSubmit={e => { e.preventDefault(); if (text.trim()) send({ t: 'said', text, k: g.k }); }}><input className="f guess" autoFocus autoComplete="off" autoCorrect="off" aria-label="Your answer" placeholder="Your answer" maxLength={60} value={text} onChange={e => setText(e.target.value)} /><button className="b gold" disabled={!text.trim()}>Answer</button></form>)
           : mine && !done ? <p className="s nudge">{order ? 'Tap them in order' : 'Tap your answer'}</p>
             : done ? <div className={'disc ' + (won ? 'gold' : 'black')}><div className="s n1">{pos}<sup>{pos === 1 ? 'st' : pos === 2 ? 'nd' : pos === 3 ? 'rd' : 'th'}</sup></div><div className="n2">{g.scores[me]} points</div></div>
-              : <BuzzButton me={buzzer} off={out || !!g.who || g.shown || asked || !!state.held} pressed={() => { setAsked(true); send({ t: 'buzz' }); }} over={out ? <span className="cool cold-out" aria-hidden="true"><b className="s">Frozen Out</b><span>Back in for the next question</span></span> : undefined} />}
-      {mine && !done && lastOne(g) && !g.picked && !g.said && <button className="b line pass" onClick={() => send({ t: 'pass' })}>Pass</button>}
+              : <BuzzButton me={buzzer} off={out || !!g.who || g.shown || asked || !!state.held || !live} pressed={() => { setAsked(true); send({ t: 'buzz', k: g.k }); }} over={out ? <span className="cool cold-out" aria-hidden="true"><b className="s">Frozen Out</b><span>Back in for the next question</span></span> : undefined} />}
+      {mine && !done && lastOne(g) && !g.picked && !g.said && <button className="b line pass" onClick={() => send({ t: 'pass', k: g.k })}>Pass</button>}
     </div>{crowd}</main>;
 }
