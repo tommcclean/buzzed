@@ -9,6 +9,8 @@ import { wake } from '../lib/sounds.ts';
 import { Avatar, Toast, widest } from './ui.tsx';
 import { QuizScreen } from './QuizScreen.tsx';
 
+const LIMITS = [3, 5, 7, 10, 0];
+const WAITS = [3, 5, 10, 15, 0];
 const COLOURS = ['#f2b632', '#d6303a', '#1d5fa8', '#8a4a22', '#2a7358', '#6a3d9a', '#b03a70', '#0d6b7a', '#5b6320', '#4a4f55'];
 const MOST = 10;
 
@@ -34,7 +36,7 @@ export default function Play() {
 }
 
 function Players({ quiz, begin }: { quiz: Quiz; begin: (players: Player[]) => void }) {
-  const [players, setPlayers] = useStored('players'), [name, setName] = useState(''), [note, setNote] = useState<{ message: string; undo?: () => void } | null>(null);
+  const [players, setPlayers] = useStored('players'), [name, setName] = useState(''), [wait, setWait] = useStored('wait'), [limit, setLimit] = useStored('answer'), [note, setNote] = useState<{ message: string; undo?: () => void } | null>(null);
   const on = players.filter(p => p.playing);
   const change = (id: string, over: Partial<Player>) => setPlayers(players.map(p => (p.id === id ? { ...p, ...over } : p)));
   const add = () => {
@@ -54,7 +56,9 @@ function Players({ quiz, begin }: { quiz: Quiz; begin: (players: Player[]) => vo
       <div className="who"><div className="s" style={widest(p.name)}>{p.name}</div><div className="bar tight"><button className="b out" aria-pressed={p.playing} onClick={() => change(p.id, { playing: !p.playing })}>{p.playing ? 'Playing' : 'Sitting Out'}</button>
         <button className="b out x" aria-label={`Remove ${p.name}`} onClick={() => { setNote({ message: `${p.name} removed`, undo: () => setPlayers(players) }); setPlayers(players.filter(x => x.id !== p.id)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div></div>
     </section>)}</div> : <div className="blocks none"><p className="s">Add everyone who&rsquo;s playing</p></div>}
-    <form className="bar plf" onSubmit={e => { e.preventDefault(); add(); }}><input className="f g" aria-label="Add a player" placeholder={players.length >= MOST ? `${MOST} players is the most` : 'Add a player'} value={name} maxLength={16} disabled={players.length >= MOST} autoComplete="off" onChange={e => setName(e.target.value)} /><button className="b gold" disabled={!name.trim()}>Add</button><span className="pln">{quiz.title}, {running(quiz).length} questions. Photos never leave this browser.</span></form>
+    <form className="bar plf" onSubmit={e => { e.preventDefault(); add(); }}><input className="f g" aria-label="Add a player" placeholder={players.length >= MOST ? `${MOST} players is the most` : 'Add a player'} value={name} maxLength={16} disabled={players.length >= MOST} autoComplete="off" onChange={e => setName(e.target.value)} /><button className="b gold" disabled={!name.trim()}>Add</button>
+      <div className="sets"><select className="f" aria-label="Time to answer after buzzing" value={limit} onChange={e => setLimit(Number(e.target.value))}>{LIMITS.map(s => <option key={s} value={s}>{s ? `Answer within ${s} seconds` : 'No limit on answering'}</option>)}</select>
+        <select className="f" aria-label="After a right answer" value={wait} onChange={e => setWait(Number(e.target.value))}>{WAITS.map(s => <option key={s} value={s}>{s ? `Next question in ${s} seconds` : 'Next question when I tap'}</option>)}</select></div><span className="pln">{quiz.title}, {running(quiz).length} questions. Photos never leave this browser.</span></form>
     {note && <Toast message={note.message} undo={note.undo} done={() => setNote(null)} />}
   </main>;
 }

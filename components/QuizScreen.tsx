@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { play, standings, type Action, type Game } from '../lib/game.ts';
+import { answering, play, standings, type Action, type Game } from '../lib/game.ts';
 import { TYPES, lines, options, rightAnswer, running } from '../lib/quiz.ts';
 import { useStored, write, type Player, type SavedGame } from '../lib/store.ts';
-import { useFit, useWakeLock } from '../lib/hooks.ts';
+import { useCountdown, useFit, useWakeLock } from '../lib/hooks.ts';
 import { play as sound, wake } from '../lib/sounds.ts';
 import { Avatar, Confetti, Modal, widest } from './ui.tsx';
 
@@ -12,7 +12,7 @@ const TICKS = 5;
 
 export function QuizScreen({ saved, again }: { saved: SavedGame; again: () => void }) {
   const { quiz } = saved, questions = useMemo(() => running(quiz), [quiz]);
-  const [g, setGame] = useState<Game>(saved.game), [menu, setMenu] = useState(false), [quiet, setQuiet] = useStored('quiet'), [known] = useStored('players');
+  const [g, setGame] = useState<Game>(saved.game), [menu, setMenu] = useState(false), [quiet, setQuiet] = useStored('quiet'), [known] = useStored('players'), [wait] = useStored('wait'), [limit] = useStored('answer');
   const players: Player[] = saved.players.map(p => ({ ...p, photo: known.find(k => k.id === p.id)?.photo }));
   const act = useCallback((a: Action) => setGame(now => play(now, a, questions)), [questions]);
   const q = questions[g.k], name = (id: string | null) => players.find(p => p.id === id)?.name ?? '';
@@ -23,6 +23,12 @@ export function QuizScreen({ saved, again }: { saved: SavedGame; again: () => vo
   useEffect(() => { if (g.picked) { const t = setTimeout(() => act({ do: 'judge' }), 1200); return () => clearTimeout(t); } }, [g.picked, act]);
   const ticking = g.phase === 'open' && !g.who && !g.paused && !g.shown && !menu && !!q?.seconds;
   useEffect(() => { if (ticking) { const t = setInterval(() => act({ do: 'tick' }), 1000); return () => clearInterval(t); } }, [ticking, act]);
+
+  // After a right answer the quiz moves itself on, except to the final scores, which the host reveals. Opening the menu stops it.
+  const moving = g.phase === 'done' && !!g.winner && wait > 0 && g.k + 1 < questions.length && !menu;
+  const secs = useCountdown(moving, wait, g.k, () => act({ do: 'next' }));
+  const timed = answering(g) && limit > 0 && !menu;
+  const thinking = useCountdown(timed, limit, g.who, () => act({ do: 'late' }), n => { if (!quiet && n <= 3) void sound('tick'); });
 
   // Sounds follow what changed on screen, so undo and refresh stay silent.
   const before = useRef(g);
@@ -67,9 +73,9 @@ export function QuizScreen({ saved, again }: { saved: SavedGame; again: () => vo
           {!done && (clues || (aloud && (live || closest))) && <div className="bar more">{clues && !live && g.clue < clues.length && <button className="b wht" onClick={() => act({ do: 'clue' })}>Next Clue</button>}
             {!g.shown && (live || closest) && <button className={'b ' + (closest ? 'wht' : 'line')} onClick={() => act({ do: 'show' })}>Show Answer</button>}</div>}
         </div>
-          {g.winner ? <div key="won" className="disc gold"><div className="s n1">+{q.points}</div><div className="n2">{name(g.winner)} got it!</div></div>
+          {g.winner ? <div key="won" className="disc gold"><div className="s n1">+{q.points}</div><div className="n2">{name(g.winner)} got it!</div>{moving && <div className="n2 nxt">Next in {secs}</div>}</div>
             : done ? <div key="lost" className="disc black"><div className="s n3">{q.seconds && !g.left ? <>Time&rsquo;s<br />up</> : <>Nobody<br />got it</>}</div></div>
-              : active ? <div key={active.id} className="disc red"><Avatar player={active} /><div className="s n4" style={widest(active.name)}>{active.name}</div><div className="n2">{g.picked && !order ? `says ${g.picked}` : order && g.sequence.length ? 'Tap the order' : 'What is it?'}</div></div>
+              : active ? <div key={active.id} className={'disc red' + (timed ? ' clock' : '')}><Avatar player={active} /><div className="s n4" style={widest(active.name)}>{active.name}</div>{timed ? <div className={'s think' + (thinking <= 3 ? ' soon' : '')}>{thinking}</div> : <div className="n2">{g.picked && !order ? `says ${g.picked}` : order && g.sequence.length ? 'Tap the order' : 'What is it?'}</div>}</div>
                 : <button key={'idle' + g.out.length} className={'disc wht' + (ticking && g.left <= TICKS ? ' hurry' : '')} aria-label={g.paused ? 'Carry on the countdown' : 'Pause the countdown'} disabled={!q.seconds || g.shown} onClick={() => act({ do: 'pause' })}>
                   <div className="s n1">{q.seconds ? g.left : '?'}</div><div className="n2">{g.paused ? 'Paused' : closest ? (g.left || !q.seconds ? 'Have a guess' : 'Time\u2019s up') : g.out.length ? 'Still open' : 'Buzz to answer'}</div></button>}
         </div></div>

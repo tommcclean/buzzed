@@ -29,9 +29,11 @@ test('everyone wrong ends the question', () => {
   const g = run(qs, go, buzz('ann'), no, buzz('bob'), no, buzz('cat'), no, buzz('dee'), no);
   assert.deepEqual([g.phase, g.winner, g.scores.dee], ['done', null, 0]);
 });
-test('one wrong guess settles true or false', () => {
-  const g = run([q({ type: 'truefalse', answer: 'TRUE', wrong: [] })], go, buzz('ann'), ...pick('False'));
-  assert.deepEqual([g.phase, g.winner], ['done', null]);
+test('a wrong true or false still leaves it open for the next to buzz', () => {
+  const qs = [q({ type: 'truefalse', answer: 'TRUE', wrong: [] })], g = run(qs, go, buzz('ann'), ...pick('False'));
+  assert.deepEqual([g.phase, g.out, g.bad, g.shown], ['open', ['ann'], ['False'], false]);
+  const next = [buzz('bob'), ...pick('True')].reduce((s, a) => play(s, a, qs), g);
+  assert.deepEqual([next.phase, next.winner, next.scores.bob], ['done', 'bob', 20]);
   assert.equal(run([q({ type: 'truefalse', answer: 'true', wrong: [] })], go, buzz('ann'), ...pick('True')).winner, 'ann');
 });
 test('the clock waits while someone answers, gives the rest a fair go, then ends the question', () => {
@@ -66,6 +68,15 @@ test('put in order is judged from the taps, and a tap can be taken back', () => 
 test('a wrong answer once the answer is on screen ends the question', () => {
   const g = run([q({ type: 'open' })], go, buzz('ann'), { do: 'show' }, { do: 'say', right: false });
   assert.equal(g.phase, 'done');
+});
+test('too slow to answer freezes that player out, but an answer already given still counts', () => {
+  const qs = [q({})], late: Action = { do: 'late' };
+  const g = run(qs, go, buzz('ann'), late);
+  assert.deepEqual([g.phase, g.who, g.out, g.bad], ['open', null, ['ann'], []]);
+  assert.equal(play(g, { do: 'undo' }, qs).who, 'ann');
+  assert.equal(play(g, late, qs), g);
+  assert.equal(run(qs, go, buzz('ann'), { do: 'pick', option: 'right' }, late, { do: 'judge' }).winner, 'ann');
+  assert.equal(run([q({ type: 'open' })], go, buzz('ann'), { do: 'show' }, late).phase, 'open');
 });
 test('undo takes back a mistake, score included', () => {
   const qs = [q({})];
