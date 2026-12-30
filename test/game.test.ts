@@ -69,6 +69,15 @@ test('a wrong answer once the answer is on screen ends the question', () => {
   const g = run([q({ type: 'open' })], go, buzz('ann'), { do: 'show' }, { do: 'say', right: false });
   assert.equal(g.phase, 'done');
 });
+test('too slow to answer freezes that player out, but an answer already given still counts', () => {
+  const qs = [q({})], late: Action = { do: 'late' };
+  const g = run(qs, go, buzz('ann'), late);
+  assert.deepEqual([g.phase, g.who, g.out, g.bad], ['open', null, ['ann'], []]);
+  assert.equal(play(g, { do: 'undo' }, qs).who, 'ann');
+  assert.equal(play(g, late, qs), g);
+  assert.equal(run(qs, go, buzz('ann'), { do: 'pick', option: 'right' }, late, { do: 'judge' }).winner, 'ann');
+  assert.equal(run([q({ type: 'open' })], go, buzz('ann'), { do: 'show' }, late).phase, 'open');
+});
 test('undo takes back a mistake, score included', () => {
   const qs = [q({})];
   let g = run(qs, go, buzz('ann'), ...pick('right'));

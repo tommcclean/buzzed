@@ -15,6 +15,22 @@ export function useWakeLock(on: boolean) {
   }, [on]);
 }
 
+/** Counts whole seconds down while `on`, then calls `done`. Starts again whenever `key` changes. */
+export function useCountdown(on: boolean, from: number, key: unknown, done: () => void, each?: (left: number) => void): number {
+  const [left, setLeft] = useState(from), latest = useRef({ done, each });
+  latest.current = { done, each };
+  useEffect(() => {
+    if (!on || !from) return;
+    let n = from;
+    const t = setInterval(() => {
+      n--;
+      if (n > 0) { setLeft(n); latest.current.each?.(n); } else { clearInterval(t); latest.current.done(); }
+    }, 1000);
+    return () => { clearInterval(t); setLeft(from); };
+  }, [on, from, key]);
+  return left;
+}
+
 // Uses layout positions, which ignore transforms. Anything flying in would otherwise look like it doesn't fit.
 function fits(box: HTMLElement): boolean {
   const pad = getComputedStyle(box), right = box.clientWidth - parseFloat(pad.paddingRight), bottom = box.clientHeight - parseFloat(pad.paddingBottom);

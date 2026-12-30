@@ -25,7 +25,7 @@ export type Snapshot = {
 export type Game = Snapshot & { past: Snapshot[] };
 
 export type Action =
-  | { do: 'go' } | { do: 'buzz'; id: string } | { do: 'unbuzz' } | { do: 'pick'; option: string } | { do: 'judge' } | { do: 'say'; right: boolean }
+  | { do: 'go' } | { do: 'buzz'; id: string } | { do: 'unbuzz' } | { do: 'pick'; option: string } | { do: 'judge' } | { do: 'say'; right: boolean } | { do: 'late' }
   | { do: 'show' } | { do: 'clue' } | { do: 'pass' } | { do: 'tick' } | { do: 'pause' } | { do: 'next' } | { do: 'undo' }
   | { do: 'score'; id: string; by: number };
 
@@ -49,6 +49,9 @@ export function play(g: Game, a: Action, questions: Question[]): Game {
   if (after === now) return g;
   return { ...after, past: QUIET.has(a.do) ? past : [now, ...past].slice(0, HISTORY) };
 }
+
+/** Somebody has buzzed and hasn't answered yet. Once the answer is on screen the host is only judging it. */
+export const answering = (g: Snapshot) => g.phase === 'open' && !!g.who && !g.picked && !g.sequence.length && !g.shown;
 
 function step(g: Snapshot, a: Action, questions: Question[]): Snapshot {
   const q = questions[g.k];
@@ -86,6 +89,8 @@ function step(g: Snapshot, a: Action, questions: Question[]): Snapshot {
       return g.picked === right ? end(g.who) : wrong();
     }
     case 'say': return open && g.who && !hasOptions(q.type) && q.type !== 'truefalse' && q.type !== 'order' ? (a.right ? end(g.who) : wrong()) : g;
+    // Too slow to answer. An answer already being put in still counts.
+    case 'late': return answering(g) ? wrong() : g;
     case 'show': return open && !g.shown ? { ...g, shown: true } : g;
     case 'clue': return open && q.type === 'clues' && g.clue < lines(q.text).length ? { ...g, clue: g.clue + 1 } : g;
     case 'pass': return open ? end(null) : g;
