@@ -12,9 +12,10 @@
   "d1_databases": [{ "binding": "DB", "database_name": "buzzed", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "buzzed-photos" }],
   "ai": { "binding": "AI" },
+  // Per address. A whole party shares one, so these are generous: enough to stop guessing codes, not a room of phones joining at once.
   "ratelimits": [
-    { "name": "SLOW", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } },
-    { "name": "FAST", "namespace_id": "7302", "simple": { "limit": 120, "period": 60 } }
+    { "name": "SLOW", "namespace_id": "7301", "simple": { "limit": 40, "period": 60 } },
+    { "name": "FAST", "namespace_id": "7302", "simple": { "limit": 600, "period": 60 } }
   ],
   "triggers": { "crons": ["17 4 * * *"] },
   "observability": { "enabled": true }

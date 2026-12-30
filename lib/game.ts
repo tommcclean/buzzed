@@ -63,9 +63,9 @@ export function nearest(g: Snapshot, q: Question): string[] {
   return off.filter(x => x.by === best).map(x => x.id);
 }
 /** Everyone else is frozen out, so this player was picked without buzzing. */
-export const lastOne = (g: Snapshot) => !!g.who && g.out.length > 0 && g.out.length === Object.keys(g.scores).length - 1;
+export const lastOne = (g: Pick<Snapshot, 'who' | 'out' | 'scores'>) => !!g.who && g.out.length > 0 && g.out.length === Object.keys(g.scores).length - 1;
 /** Somebody has buzzed and hasn't answered yet. Once the answer is on screen the host is only judging it. */
-export const answering = (g: Snapshot) => g.phase === 'open' && !!g.who && !g.picked && !g.said && !g.sequence.length && !g.shown;
+export const answering = (g: Omit<Snapshot, 'guesses'>) => g.phase === 'open' && !!g.who && !g.picked && !g.said && !g.sequence.length && !g.shown;
 
 function step(g: Snapshot, a: Action, questions: Question[], rules: Rules): Snapshot {
   const q = questions[g.k];

@@ -17,6 +17,7 @@ export default function Editor() {
 }
 
 function Edit({ quiz }: { quiz: Quiz }) {
+  const ai = useQuery('ai');
   const [tab, setTab] = useState(quiz.categories[0]?.name ?? ''), [pick, setPick] = useState<string | null>(null), [settings, setSettings] = useState<Category | null>(null);
   const [undo, setUndo] = useState<{ quiz: Quiz; message: string } | null>(null), form = useRef<HTMLDivElement>(null);
   const category = quiz.categories.find(c => c.name === tab) ?? quiz.categories[0];
@@ -45,6 +46,7 @@ function Edit({ quiz }: { quiz: Quiz }) {
   return <main className="edit" style={{ background: category?.colour }}><div className="page clear">
     <div className="bar top"><input className="title s g" aria-label="Quiz name" value={quiz.title} onChange={e => saveQuiz({ ...quiz, title: e.target.value })} />
       <Link className="b line" href="/quizzes/">Back</Link><button className="b line" onClick={() => download(fileName(quiz.title), quizToCsv(quiz))}>Export CSV</button>{ready > 0 && <Link className="b red" href={`/play/?quiz=${quiz.id}`}>Play</Link>}</div>
+    {ai && <p className="aihint">Here&rsquo;s your quiz. Tap a question to change it, and check the answers: AI gets some wrong.</p>}
     <div className="tabs">{quiz.categories.map(c => <button key={c.name} aria-pressed={c === category} onClick={() => { setTab(c.name); setPick(null); }} style={{ background: c.colour }}>{c.name} <span>{quiz.questions.filter(q => q.category === c.name).length}</span></button>)}
       <button className="dash" onClick={addCategory}>Add Category</button>{category && <button className="dash" onClick={() => setSettings(category)}>Edit {category.name}</button>}</div>
     {category && <div className="ed"><div className="cards">

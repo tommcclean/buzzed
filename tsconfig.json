@@ -38,6 +38,7 @@
     "node_modules",
     "out",
     "api",
-    "functions"
+    "functions",
+    "test/live/worker.ts"
   ]
 }

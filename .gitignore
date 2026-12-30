@@ -7,3 +7,4 @@ out/
 next-env.d.ts
 .DS_Store
 api/wrangler.test.jsonc
+api/wrangler.deploy.jsonc

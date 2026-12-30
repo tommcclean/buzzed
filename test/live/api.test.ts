@@ -9,9 +9,9 @@ import { join, resolve } from 'node:path';
 const PORT = 8795, SITE = `http://localhost:${PORT}`, bin = resolve('node_modules/.bin/wrangler');
 let server: ChildProcess;
 before(async () => {
-  // Without the AI binding, which only exists on Cloudflare, and with looser limits so one address can play everybody.
+  // Without the AI binding, which only exists on Cloudflare.
   const dir = mkdtempSync(join(tmpdir(), 'buzzed-')), config = join(resolve('api'), 'wrangler.test.jsonc');
-  const text = readFileSync('api/wrangler.jsonc', 'utf8').replace(/^\s*"ai":.*$/m, '').replace('"limit": 10,', '"limit": 25,').replace('"limit": 120,', '"limit": 1000,');
+  const text = readFileSync('api/wrangler.jsonc', 'utf8').replace(/^\s*"ai":.*$/m, '').replace('src/index.ts', '../test/live/worker.ts');
   writeFileSync(config, text);
   const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
   execFileSync(bin, ['d1', 'migrations', 'apply', 'buzzed', '--local', '-c', config, '--persist-to', dir], { env, stdio: 'pipe' });
@@ -110,11 +110,20 @@ test('quizzes are saved for one browser only, and other websites are kept out', 
   assert.equal((await fetch(`${SITE}/api/quizzes/q1`, { method: 'DELETE', headers: { Cookie: me.cookie } })).status, 403);
   assert.equal((await fetch(`${SITE}/api/quizzes`)).status, 401);
   assert.equal((await me.call('quizzes/q1', 'PUT', { ...quiz, title: 'x'.repeat(260_000) })).status, 413);
-  assert.equal((await me.call('ai', 'POST', { about: 'cats', count: 10 })).status, 503);
   await me.call('quizzes/q1', 'DELETE'); assert.deepEqual(await (await me.call('quizzes')).json(), { quizzes: [] });
+});
+test('AI writes a quiz that can be edited, and each person gets ten a day', async () => {
+  const me = await Person.make(), ask = (about: string) => me.call('ai', 'POST', { about, count: 10 });
+  assert.equal((await ask('')).status, 400);
+  const { quiz } = await (await ask('pets')).json() as any;
+  assert.deepEqual([quiz.title, quiz.questions.length, quiz.categories[0].name], ['Pets', 3, 'Pets']);
+  assert.equal((await ask('nonsense')).status, 502);
+  const rest = await Promise.all(Array.from({ length: 12 }, () => ask('pets')));
+  assert.equal(rest.filter(r => r.status === 200).length, 8);
+  assert.equal(rest.filter(r => r.status === 429).length, 4);
 });
 test('the daily clear-out runs, and starting lots of games at once is refused', async () => {
   assert.equal((await fetch(`${SITE}/__scheduled?cron=17+4+*+*+*`)).status, 200);
-  const me = await Person.make(), tries = await Promise.all(Array.from({ length: 30 }, () => me.call('rooms', 'POST', { quiz })));
+  const me = await Person.make(), tries = await Promise.all(Array.from({ length: 60 }, () => me.call('rooms', 'POST', { quiz })));
   assert.ok(tries.some(r => r.status === 429));
 });

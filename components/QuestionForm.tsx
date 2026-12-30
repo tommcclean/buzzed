@@ -3,10 +3,10 @@ import { useId } from 'react';
 import { TYPES, hasOptions, lines, problem, type Question, type QuestionType } from '../lib/quiz.ts';
 
 const HINTS: Partial<Record<QuestionType, string>> = {
-  open: 'Players say it out loud and you decide, so you need to know the answer.',
-  closest: 'Everyone guesses out loud. Show the answer, then tap whoever was nearest.',
-  order: 'Players say the order and you tap it in.',
-  clues: 'Show the clues one at a time. Players say it out loud and you decide.',
+  open: 'In one room, players say it and you decide, so you need to know the answer. Online, they type it.',
+  closest: 'Everyone guesses, and the nearest wins.',
+  order: 'In one room, players say the order and you tap it in. Online, they tap it themselves.',
+  clues: 'Show the clues one at a time. In one room, you decide who is right. Online, they type it.',
 };
 
 function Stepper({ label, value, by, max, set, unit = '' }: { label: string; value: number; by: number; max: number; set: (n: number) => void; unit?: string }) {

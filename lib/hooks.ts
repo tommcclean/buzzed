@@ -16,15 +16,15 @@ export function useWakeLock(on: boolean) {
 }
 
 /** Counts whole seconds down while `on`, then calls `done`. Starts again whenever `key` changes. */
-export function useCountdown(on: boolean, from: number, key: unknown, done: () => void, each?: (left: number) => void): number {
-  const [left, setLeft] = useState(from), latest = useRef({ done, each });
-  latest.current = { done, each };
+export function useCountdown(on: boolean, from: number, key: unknown, done: () => void): number {
+  const [left, setLeft] = useState(from), latest = useRef(done);
+  latest.current = done;
   useEffect(() => {
     if (!on || !from) return;
     let n = from;
     const t = setInterval(() => {
       n--;
-      if (n > 0) { setLeft(n); latest.current.each?.(n); } else { clearInterval(t); latest.current.done(); }
+      if (n > 0) setLeft(n); else { clearInterval(t); latest.current(); }
     }, 1000);
     return () => { clearInterval(t); setLeft(from); };
   }, [on, from, key]);
