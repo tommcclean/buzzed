@@ -6,12 +6,12 @@ import { running, type Quiz } from '../../lib/quiz.ts';
 import { FEWEST, MOST, act, begin, cleanSettings, hold, ring, type Live, type Settings } from '../../lib/room.ts';
 import { random, type Env } from './http.ts';
 
-const MINUTE = 60_000, QUIET = 60 * MINUTE, EMPTY = 15 * MINUTE, AFTER = 10 * MINUTE, LONGEST = 8 * 60 * MINUTE;
+const MINUTE = 60_000, QUIET = 60 * MINUTE, EMPTY = 15 * MINUTE, AFTER = 10 * MINUTE, LONGEST = 8 * 60 * MINUTE, SILENT = 35_000;
 const COLOURS = ['#f2b632', '#d6303a', '#1d5fa8', '#8a4a22', '#2a7358', '#6a3d9a', '#b03a70', '#0d6b7a', '#5b6320', '#4a4f55'];
 
 type Person = { id: string; owner: string; name: string; colour: string; avatar: number; photo: string | null; sound: string; pitch: number; ready: boolean; since: number | null; left: boolean };
 type Meta = { code: string; host: string; hostSince: number | null; folder: string; born: number; busy: number; phase: 'lobby' | 'play'; settings: Settings; buzzes: number; buzzer: string | null; closeAt: number };
-type Seat = { as: 'host' | 'player'; id: string; away: boolean; from: number; count: number; times: number[] };
+type Seat = { as: 'host' | 'player'; id: string; away: boolean; from: number; count: number; times: number[]; born?: number };
 
 /** One game. It sleeps between messages, so a quiet room costs nothing, and deletes everything it holds when it closes. */
 export class Room extends DurableObject<Env> {
@@ -39,8 +39,37 @@ export class Room extends DurableObject<Env> {
     return true;
   }
 
+  /** What somebody holding the code may know: whether they are in it, and once it has started, whose places are free to come back to. */
+  peek(owner: string) {
+    if (!this.meta) return null;
+    const p = this.people.find(p => p.owner === owner), started = this.meta.phase === 'play';
+    return {
+      title: this.quiz!.title, started, over: this.live?.game.phase === 'over', host: owner === this.meta.host, you: p?.id ?? null, left: p?.left ?? false,
+      seats: started && !p ? this.people.filter(p => !this.here(p.id)).map(({ id, name, avatar, photo, sound, pitch }) => ({ id, name, avatar, photo, sound, pitch })) : [],
+    };
+  }
+  /** Somebody is connected and still answering. A phone that dies can leave its connection looking open. */
+  private here(id: string) {
+    const now = Date.now();
+    return this.ctx.getWebSockets(id).some(w => w.readyState === WebSocket.OPEN && now - Math.max((w.deserializeAttachment() as Seat).born ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0) < SILENT);
+  }
+  /** Takes a place back, from this browser or another one, as long as nobody is using it. */
+  private async back(owner: string, id: string): Promise<{ id?: string; error?: string; status?: number }> {
+    const p = this.people.find(p => p.id === id), mine = this.people.find(p => p.owner === owner);
+    if (!p || (mine && mine !== p)) return { error: 'That place isn\u2019t free.', status: 409 };
+    if (p !== mine) {
+      if (this.here(id)) return { error: `${p.name} is still playing on another screen.`, status: 409 };
+      p.owner = owner;
+      for (const s of this.ctx.getWebSockets(id)) s.close(4000, 'Opened somewhere else');
+    }
+    p.left = false;
+    await this.changed();
+    return { id };
+  }
+
   async join(owner: string, x: any): Promise<{ id?: string; error?: string; status?: number }> {
     if (!this.meta) return { error: 'There\u2019s no game with that code.', status: 404 };
+    if (typeof x?.seat === 'string') return this.back(owner, x.seat);
     const face = this.face(x);
     if (!face.name) return { error: 'Add your name first.' };
     let p = this.people.find(p => p.owner === owner);
@@ -80,7 +109,7 @@ export class Room extends DurableObject<Env> {
     const mine = as === 'host' ? 'host' : p!.id, already = this.ctx.getWebSockets(mine);
     if (already.length >= 3) already[0].close(4000, 'Opened somewhere else');
     this.ctx.acceptWebSocket(server, [mine]);
-    server.serializeAttachment({ as, id: mine, away: false, from: Date.now(), count: 0, times: [] } satisfies Seat);
+    server.serializeAttachment({ as, id: mine, away: false, from: Date.now(), count: 0, times: [], born: Date.now() } satisfies Seat);
     this.presence(mine);
     await this.changed();
     return new Response(null, { status: 101, webSocket: client });
@@ -126,7 +155,7 @@ export class Room extends DurableObject<Env> {
     // Everything below only ever acts as this player, and answers only count on their turn.
     let a: Action | null = null;
     if (m.t === 'buzz') {
-      if (wait(seat.times, now)) return;
+      if (this.live.held || wait(seat.times, now)) return;
       seat.times = [...seat.times, now].slice(-3); ws.serializeAttachment(seat);
       if (g.who) return; // Somebody was quicker.
       a = { do: 'buzz', id: p.id };

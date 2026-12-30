@@ -113,3 +113,15 @@ test('each new category gets an introduction, and the quiz ends', () => {
 test('players level on points share a place', () => {
   assert.deepEqual(standings({ a: 10, b: 30, c: 30, d: 0 }).map(s => [s.id, s.place]), [['b', 1], ['c', 1], ['a', 3], ['d', 4]]);
 });
+
+test('each penalty changes the scores the way it says, and old saved settings still work', () => {
+  const qs = [q({ points: 20 })], after = (penalty: unknown, ann = 30) => {
+    let g = start(qs, ['ann', 'bob', 'cat']);
+    for (const a of [{ do: 'go' }, { do: 'score', id: 'ann', by: ann }, { do: 'buzz', id: 'ann' }, { do: 'pick', option: 'x' }, { do: 'judge' }] as Action[]) g = play(g, a, qs, { penalty });
+    assert.deepEqual(g.out, ['ann']);
+    return [g.scores.ann, g.scores.bob, g.scores.cat];
+  };
+  assert.deepEqual(['none', 'half', 'full', 'double', 'gift', 'halve', 'reset'].map(p => after(p)), [[30, 0, 0], [20, 0, 0], [10, 0, 0], [-10, 0, 0], [30, 10, 10], [15, 0, 0], [0, 0, 0]]);
+  assert.deepEqual([after('halve', -7), after('reset', -7)], [[-7, 0, 0], [-7, 0, 0]]);
+  assert.deepEqual([after(true), after(false), after('toString')], [[20, 0, 0], [30, 0, 0], [30, 0, 0]]);
+});
