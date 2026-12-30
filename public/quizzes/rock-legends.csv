@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Frontmen,Multiple Choice,Who was the lead singer of Queen?,Freddie Mercury,David Bowie | Roger Daltrey | Robert Plant,10,20
+Frontmen,Multiple Choice,Who is the lead singer of the Rolling Stones?,Mick Jagger,Keith Richards | Ronnie Wood | Charlie Watts,10,20
+Frontmen,Multiple Choice,Who was the lead singer of The Doors?,Jim Morrison,Jimi Hendrix | Kurt Cobain | Neil Young,20,20
+Frontmen,Multiple Choice,Which band did Kurt Cobain front?,Nirvana,Pearl Jam | Foo Fighters | Soundgarden,10,20
+The Beatles,Multiple Choice,Which city were the Beatles from?,Liverpool,Manchester | London | Newcastle,10,20
+The Beatles,Multiple Choice,Who was the Beatles' drummer on their hit records?,Ringo Starr,George Harrison | Paul McCartney | John Lennon,10,20
+The Beatles,Multiple Choice,What was the last studio album the Beatles released?,Let It Be,Abbey Road | Revolver | Help!,20,20
+The Beatles,Odd One Out,Which of these is not a Beatles song?,Angie,Yesterday | Help! | Hey Jude,20,25
+Anthems,Multiple Choice,Who recorded Bohemian Rhapsody?,Queen,Pink Floyd | Led Zeppelin | Genesis,10,20
+Anthems,Multiple Choice,Which band recorded Stairway to Heaven?,Led Zeppelin,Deep Purple | Black Sabbath | The Who,10,20
+Anthems,Multiple Choice,Who sang Space Oddity?,David Bowie,Elton John | Marc Bolan | Bryan Ferry,10,20
+Anthems,Three Clues,I am an Australian band | My guitarist wears a school uniform | I recorded Highway to Hell,AC/DC,,20,45

@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Tennis,Multiple Choice,Which Grand Slam is played on grass?,Wimbledon,French Open | US Open | Australian Open,10,20
+Tennis,Multiple Choice,What is a score of 40-40 called?,Deuce,Advantage | Love | Tie-break,10,20
+Tennis,Multiple Choice,Which player won the French Open men's singles 14 times?,Rafael Nadal,Roger Federer | Novak Djokovic | Björn Borg,20,20
+Tennis,Multiple Choice,What does love mean in tennis scoring?,Zero,One point | Match point | A draw,10,20
+Cricket and Rugby,Closest Number,How many balls are there in a standard cricket over?,6,,20,30
+Cricket and Rugby,Multiple Choice,Which trophy do England and Australia play for in Test cricket?,The Ashes,The Calcutta Cup | The Claret Jug | The Ryder Cup,10,20
+Cricket and Rugby,Multiple Choice,How many players are in a rugby union team?,15,13 | 11 | 14,10,20
+Cricket and Rugby,Multiple Choice,How many points is a try worth in rugby union?,5,4 | 3 | 7,20,20
+Indoors and Out,Multiple Choice,What is a score of three under par on one golf hole called?,Albatross,Eagle | Birdie | Bogey,10,20
+Indoors and Out,Closest Number,What is the highest score you can get with three darts?,180,,20,30
+Indoors and Out,Closest Number,What is the maximum break in snooker without any fouls?,147,,20,30
+Indoors and Out,Multiple Choice,What do badminton players hit?,A shuttlecock,A puck | A bail | A quoit,10,20

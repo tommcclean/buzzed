@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Blockbusters,Multiple Choice,Which film has a ship that hits an iceberg?,Titanic,Jaws | Waterworld | Poseidon,10,20
+Blockbusters,Multiple Choice,Who directed Jaws and E.T.?,Steven Spielberg,George Lucas | James Cameron | Ridley Scott,10,20
+Blockbusters,Multiple Choice,In The Matrix which pill does Neo take?,Red,Blue | Green | Yellow,10,20
+Blockbusters,Multiple Choice,Which film won 11 Oscars in 2004?,The Lord of the Rings: The Return of the King,Gladiator | Chicago | A Beautiful Mind,20,20
+Stars,Multiple Choice,Who played Jack Sparrow?,Johnny Depp,Orlando Bloom | Brad Pitt | Jude Law,10,20
+Stars,Multiple Choice,Who played Forrest Gump?,Tom Hanks,Tom Cruise | Robin Williams | Kevin Costner,10,20
+Stars,Multiple Choice,Who was the first actor to play James Bond in the film series?,Sean Connery,Roger Moore | George Lazenby | Timothy Dalton,10,20
+Stars,Multiple Choice,Who played Bridget Jones?,Renée Zellweger,Emma Thompson | Kate Winslet | Reese Witherspoon,10,20
+Film Facts,Multiple Choice,What are the Academy Awards better known as?,The Oscars,The BAFTAs | The Emmys | The Tonys,10,20
+Film Facts,Put in Order,Oldest film first,Jaws | Back to the Future | Jurassic Park | Titanic | Avatar,,20,40
+Film Facts,Multiple Choice,In which country were the Lord of the Rings films shot?,New Zealand,Australia | Iceland | Ireland,20,20
+Film Facts,Three Clues,I am a great white shark | I trouble Amity Island | You're gonna need a bigger boat,Jaws,,20,45

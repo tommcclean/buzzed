@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Chemistry,Multiple Choice,What is the chemical formula for water?,H2O,CO2 | O2 | NaCl,10,20
+Chemistry,Multiple Choice,What is the chemical symbol for iron?,Fe,Ir | In | Io,10,20
+Chemistry,Multiple Choice,Which gas do plants take in to make their food?,Carbon dioxide,Oxygen | Nitrogen | Helium,10,20
+Chemistry,Multiple Choice,What is the lightest element?,Hydrogen,Helium | Lithium | Oxygen,20,20
+Physics,Multiple Choice,What force pulls things towards the ground?,Gravity,Friction | Magnetism | Tension,10,20
+Physics,Closest Number,At how many degrees Celsius does water boil at sea level?,100,,20,30
+Physics,Multiple Choice,What is measured in volts?,Electrical potential,Weight | Sound | Temperature,10,20
+Physics,True or False,Light travels faster than sound,True,,10,15
+Scientists,Multiple Choice,Who developed the theory of relativity?,Albert Einstein,Isaac Newton | Stephen Hawking | Galileo,10,20
+Scientists,Multiple Choice,Who discovered penicillin?,Alexander Fleming,Louis Pasteur | Edward Jenner | Joseph Lister,10,20
+Scientists,Multiple Choice,Which scientist won Nobel Prizes in both physics and chemistry?,Marie Curie,Rosalind Franklin | Dorothy Hodgkin | Ada Lovelace,20,20
+Scientists,Multiple Choice,Who wrote On the Origin of Species?,Charles Darwin,Gregor Mendel | Alfred Wallace | Robert Hooke,10,20

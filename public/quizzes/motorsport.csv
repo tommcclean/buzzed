@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Formula 1,Multiple Choice,What colour are Ferrari's Formula 1 cars famous for being?,Red,Blue | Silver | Green,10,20
+Formula 1,Multiple Choice,Which country is Lewis Hamilton from?,Great Britain,Australia | Canada | Ireland,10,20
+Formula 1,Multiple Choice,Who was Formula 1 world champion with Brawn GP in 2009?,Jenson Button,Lewis Hamilton | Rubens Barrichello | Sebastian Vettel,20,20
+Formula 1,Multiple Choice,Which principality hosts a famous street race every year?,Monaco,Andorra | Liechtenstein | San Marino,10,20
+Tracks and Flags,Multiple Choice,Which flag marks the end of a race?,Chequered,Yellow | Blue | Black,10,20
+Tracks and Flags,Multiple Choice,What does a red flag mean?,The race is stopped,Last lap | Safety car | Oil on the track,10,20
+Tracks and Flags,Multiple Choice,Which circuit hosts the British Grand Prix?,Silverstone,Brands Hatch | Donington Park | Goodwood,10,20
+Tracks and Flags,Multiple Choice,Which circuit has a corner called Eau Rouge?,Spa-Francorchamps,Monza | Suzuka | Interlagos,20,20
+Everything Else,Closest Number,For how many hours do teams race at Le Mans?,24,,20,30
+Everything Else,Multiple Choice,How many wheels does a motorbike and sidecar have?,3,2 | 4 | 5,10,20
+Everything Else,Multiple Choice,In which country is the Indy 500 held?,United States,Canada | Mexico | Australia,10,20
+Everything Else,Three Clues,I am an island in the Irish Sea | Motorbikes race on my roads | My flag has three legs,Isle of Man,,20,45

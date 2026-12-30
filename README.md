@@ -41,7 +41,7 @@ Geography,Put in Order,Furthest north first,Oslo | London | Rome | Madrid,,20,40
 - `seconds` is the countdown, and `0` turns it off.
 - An optional `colour` column sets the category's background.
 
-The Import page has a sample file with every type, and a prompt for getting an AI to write one. Built-in quizzes are in `public/quizzes`. To add one, put the file there and list it in `lib/samples.ts`; a test checks it is complete.
+The Import page has a sample file with every type, and a prompt for getting an AI to write one. Built-in quizzes are in `public/quizzes`, grouped into themes. To add one, put the file there and list it in `lib/samples.ts`; a test checks it is complete.
 
 ## Run it locally
 

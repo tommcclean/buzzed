@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Cocktails,Multiple Choice,Which spirit is in a margarita?,Tequila,Rum | Gin | Vodka,10,20
+Cocktails,Multiple Choice,Which juice is in a Bloody Mary?,Tomato,Orange | Cranberry | Pineapple,10,20
+Cocktails,Multiple Choice,What is mixed with gin to make a G and T?,Tonic water,Soda water | Lemonade | Cola,10,20
+Cocktails,Multiple Choice,"Which cocktail is gin, Campari and sweet vermouth?",Negroni,Manhattan | Martini | Daiquiri,20,20
+Beer and Cider,Multiple Choice,Which fruit is cider made from?,Apples,Pears | Grapes | Plums,10,20
+Beer and Cider,Multiple Choice,In which country was Guinness first brewed?,Ireland,Scotland | Belgium | England,10,20
+Beer and Cider,Multiple Choice,Which plant gives beer its bitterness?,Hops,Nettles | Rosemary | Oats,10,20
+Beer and Cider,Closest Number,How many fluid ounces are there in an imperial pint?,20,,20,30
+Wine and Spirits,Multiple Choice,Which spirit is Scotland most famous for?,Whisky,Gin | Vodka | Brandy,10,20
+Wine and Spirits,Multiple Choice,Which country does Rioja come from?,Spain,Italy | France | Chile,10,20
+Wine and Spirits,Multiple Choice,What is brandy made from?,Wine,Beer | Potatoes | Sugar cane,20,20
+Wine and Spirits,True or False,Red wine gets its colour from the grape skins,True,,10,15

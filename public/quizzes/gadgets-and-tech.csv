@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+People and Companies,Multiple Choice,Who co-founded Apple with Steve Wozniak?,Steve Jobs,Bill Gates | Elon Musk | Larry Page,10,20
+People and Companies,Multiple Choice,Who co-founded Microsoft with Paul Allen?,Bill Gates,Steve Jobs | Mark Zuckerberg | Jeff Bezos,10,20
+People and Companies,Multiple Choice,Which company started out selling books online?,Amazon,eBay | Google | Netflix,10,20
+People and Companies,Multiple Choice,Who invented the World Wide Web?,Tim Berners-Lee,Alan Turing | Charles Babbage | Ada Lovelace,20,20
+Know Your Stuff,Multiple Choice,What does USB stand for?,Universal Serial Bus,United System Board | Universal System Backup | Ultra Speed Bus,10,20
+Know Your Stuff,Multiple Choice,What does WWW stand for?,World Wide Web,World Web Works | Wide World Web | Web Wide World,10,20
+Know Your Stuff,Closest Number,How many bits are there in a byte?,8,,20,30
+Know Your Stuff,Multiple Choice,What does the F5 key do in most web browsers?,Refreshes the page,Opens a new tab | Closes the window | Prints the page,10,20
+Then and Now,Multiple Choice,In which year did the first iPhone go on sale?,2007,2005 | 2009 | 2010,10,20
+Then and Now,Multiple Choice,What was Twitter renamed in 2023?,X,Threads | Meta | Y,10,20
+Then and Now,Put in Order,Earliest first,Telephone | Television | Mobile phone | iPad,,20,40
+Then and Now,True or False,The first text message ever sent said Merry Christmas,True,,10,15

@@ -1,0 +1,13 @@
+category,type,question,answer,wrong answers,points,seconds
+Authors,Multiple Choice,Who wrote Pride and Prejudice?,Jane Austen,Charlotte Brontë | George Eliot | Mary Shelley,10,20
+Authors,Multiple Choice,Who wrote A Christmas Carol?,Charles Dickens,Thomas Hardy | Oscar Wilde | Rudyard Kipling,10,20
+Authors,Multiple Choice,Who created Hercule Poirot?,Agatha Christie,Arthur Conan Doyle | P. D. James | Dorothy L. Sayers,10,20
+Authors,Multiple Choice,Who wrote Frankenstein?,Mary Shelley,Bram Stoker | Edgar Allan Poe | H. G. Wells,20,20
+Characters,Multiple Choice,Who is Sherlock Holmes's friend and helper?,Dr Watson,Inspector Lestrade | Captain Hastings | Dr Jekyll,10,20
+Characters,Multiple Choice,What is the captain hunting Moby-Dick called?,Ahab,Nemo | Hook | Flint,10,20
+Characters,Multiple Choice,Which novel has Big Brother in it?,Nineteen Eighty-Four,Brave New World | Animal Farm | Fahrenheit 451,10,20
+Characters,Three Clues,I am a bear | I love honey | I live in the Hundred Acre Wood,Winnie-the-Pooh,,20,45
+Shakespeare,Multiple Choice,"Which play has the line To be, or not to be?",Hamlet,Macbeth | Othello | King Lear,10,20
+Shakespeare,Multiple Choice,In which town was Shakespeare born?,Stratford-upon-Avon,Canterbury | Oxford | Warwick,10,20
+Shakespeare,Multiple Choice,How many witches appear together at the start of Macbeth?,3,2 | 4 | 7,10,20
+Shakespeare,Odd One Out,Which of these is not a Shakespeare play?,Doctor Faustus,The Tempest | Othello | Twelfth Night,20,25
