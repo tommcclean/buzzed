@@ -5,7 +5,7 @@ import { look } from '../lib/look.ts';
 import { cleanQuiz, matches, type Question, type Quiz } from '../lib/quiz.ts';
 
 const q = (over: Partial<Question>): Question => ({ id: 'secret-id', category: 'A', type: 'choice', text: 'T', answer: 'right', wrong: ['x', 'y', 'z'], points: 20, seconds: 10, ...over });
-function table(...questions: Question[]): Table { const quiz: Quiz = { id: 'z', title: 'Z', categories: [{ name: 'A', colour: '#0f3d2e' }], questions }; return { quiz, questions, settings: { answer: 10, wait: 5, penalty: false }, players: ['ann', 'bob', 'cat'] }; }
+function table(...questions: Question[]): Table { const quiz: Quiz = { id: 'z', title: 'Z', categories: [{ name: 'A', colour: '#0f3d2e' }], questions }; return { quiz, questions, settings: { answer: 10, wait: 5, penalty: 'none' }, players: ['ann', 'bob', 'cat'] }; }
 const open = (t: Table): Live => ring(begin(t.quiz, t.players, 0, t), t, 3500);
 
 test('each clock runs once and hands over to the next', () => {
@@ -69,7 +69,7 @@ test('answers can have small typos, but numbers must be exact', () => {
 });
 test('codes and anything sent in are tidied', () => {
   assert.equal(tidyCode(' bc-d 2o3f '), 'BCD23');
-  assert.deepEqual(cleanSettings({ answer: 1e9, wait: 'x', penalty: 'yes' }), { answer: 60, wait: 5, penalty: false });
+  assert.deepEqual(cleanSettings({ answer: 1e9, wait: 'x', penalty: 'yes' }), { answer: 60, wait: 5, penalty: 'none' });
   assert.equal(cleanQuiz({ id: '../x', questions: [], categories: [] }), null);
   const c = cleanQuiz({ id: 'a', title: 'T', evil: 1, categories: [{ name: 'A', colour: 'url(x)' }], questions: [{ ...q({}), type: '__proto__' }, { ...q({}), extra: 1, points: -5 }] })!;
   assert.deepEqual([c.questions.length, c.questions[0].points, 'extra' in c.questions[0], c.categories[0].colour], [1, 0, false, '#0f3d2e']);

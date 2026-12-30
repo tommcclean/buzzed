@@ -1,8 +1,8 @@
 // An online game: the same rules as lib/game.ts, with its clocks. No network in here.
-import { play, start, type Action, type Game } from './game.ts';
+import { penaltyOf, play, start, type Action, type Game, type Penalty } from './game.ts';
 import { matches, running, type Question, type Quiz } from './quiz.ts';
 
-export type Settings = { answer: number; wait: number; penalty: boolean };
+export type Settings = { answer: number; wait: number; penalty: Penalty };
 export type Timer = { what: 'go' | 'judge' | 'late' | 'next' | 'clock' | 'show'; at: number; key: string } | null;
 export type Live = { game: Game; timer: Timer; held: boolean };
 export type Table = { quiz: Quiz; questions: Question[]; settings: Settings; players: string[] };
@@ -13,7 +13,7 @@ export const tidyCode = (s: string) => [...s.toUpperCase()].filter(c => CODE.inc
 
 export function cleanSettings(x: unknown): Settings {
   const s = (x ?? {}) as Partial<Settings>, n = (v: unknown, missing: number, most: number) => (Number.isFinite(v) ? Math.min(most, Math.max(0, Math.round(v as number))) : missing);
-  return { answer: n(s.answer, 10, 60), wait: n(s.wait, 5, 60), penalty: s.penalty === true };
+  return { answer: n(s.answer, 10, 60), wait: n(s.wait, 5, 60), penalty: penaltyOf(s.penalty) };
 }
 
 export function begin(quiz: Quiz, players: string[], now: number, table: Table): Live {

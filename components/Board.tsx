@@ -27,9 +27,9 @@ export function useGameSounds(g: Shown | null, left: number, ticking: boolean, t
 }
 
 /** The big screen, for games in one room and games online. It only draws: whoever uses it keeps the game and the clocks. */
-export function Board({ q, g, players, act, left, ticking, thinking, nextIn, menu, setMenu, menuEnd, menuTop, online = false, ahead = 0 }: {
+export function Board({ q, g, players, act, left, ticking, thinking, nextIn, menu, setMenu, paused, setPaused, menuEnd, menuTop, online = false, ahead = 0 }: {
   q: View | null; g: Shown; players: Seated[]; act: (a: Action) => void; left: number; ticking: boolean; thinking: number | null; nextIn: number | null;
-  menu: boolean; setMenu: (on: boolean) => void; menuEnd: ReactNode; menuTop?: ReactNode; online?: boolean; ahead?: number;
+  menu: boolean; setMenu: (on: boolean) => void; /** Every clock is stopped, including the one that moves on. */ paused: boolean; setPaused: (on: boolean) => void; menuEnd: ReactNode; menuTop?: ReactNode; online?: boolean; ahead?: number;
 }) {
   const [quiet, setQuiet] = useStored('quiet'), [guesser, setGuesser] = useState<Seated | null>(null), now = useNow() + ahead;
   const name = (id: string | null) => players.find(p => p.id === id)?.name ?? '';
@@ -48,6 +48,7 @@ export function Board({ q, g, players, act, left, ticking, thinking, nextIn, men
   return <main className="q" style={{ background: colour }}>
     <div className="qm" ref={main}>
       <div className="qh"><span className="g">{q.category}<span className="qn">, {g.k + 1} of {q.total}</span></span>
+        <button className={'b hold ' + (paused ? 'gold' : 'line')} aria-label={paused ? 'Resume the quiz' : 'Pause the quiz'} onClick={() => setPaused(!paused)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={paused ? 'M7 4l13 8-13 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z'} /></svg>{paused && <span>Resume</span>}</button>
         <button className="b line" onClick={() => setMenu(true)}>Menu</button><button className={'b ' + (done ? 'red' : 'line')} disabled={!!g.picked} onClick={() => { void wake(); act(ctl[1]); }}>{ctl[0]}</button><span className="b gold pts">{q.points} points</span></div>
       <div className="qb">
         {clues ? <><h1 className="qk">{done ? 'The answer' : 'Who or what am I?'}</h1><ol className="clues s">{clues.map((c, i) => <li key={i}>{c}</li>)}</ol></>
@@ -65,11 +66,11 @@ export function Board({ q, g, players, act, left, ticking, thinking, nextIn, men
           {!done && (clues || (aloud && (live || closest))) && <div className="bar more">{clues && (!live || lastOne(g)) && q.moreClues && <button className="b wht" onClick={() => act({ do: 'clue' })}>Next Clue</button>}
             {!g.shown && (live || closest) && <button className={'b ' + (closest ? 'wht' : 'line')} disabled={closest && !guessed} onClick={() => act({ do: 'show' })}>Show Answer</button>}</div>}
         </div>
-          {g.winner ? <div key="won" className="disc gold"><div className="s n1">+{q.points}</div><div className="n2">{closest && guessed ? `${q.winners.map(name).join(' and ')} ${guessed > 1 ? 'closest' : 'got it'}!` : `${name(g.winner)} got it!`}</div>{nextIn !== null && <div className="n2 nxt">Next in {nextIn}</div>}</div>
+          {g.winner ? <div key="won" className="disc gold"><div className="s n1">+{q.points}</div><div className="n2">{closest && guessed ? `${q.winners.map(name).join(' and ')} ${guessed > 1 ? 'closest' : 'got it'}!` : `${name(g.winner)} got it!`}</div>{paused ? <div className="n2 nxt">Paused</div> : nextIn !== null && <div className="n2 nxt">Next in {nextIn}</div>}</div>
             : done ? <div key="lost" className="disc black"><div className="s n3">{q.seconds && !g.left ? <>Time&rsquo;s<br />up</> : <>Nobody<br />got it</>}</div></div>
-              : active ? <div key={active.id} className={'disc red' + (thinking !== null ? ' clock' : '')}><Avatar player={active} /><div className="s n4" style={widest(active.name)}>{active.name}</div>{thinking !== null ? <div className={'s think' + (thinking <= 3 ? ' soon' : '')}>{thinking}</div> : <div className="n2">{g.picked && !order ? `says ${g.picked}` : order && g.sequence.length ? 'Tap the order' : 'What is it?'}</div>}</div>
-                : <button key={'idle' + g.out.length} className={'disc wht' + (ticking && left <= TICKS ? ' hurry' : '')} aria-label={g.paused ? 'Carry on the countdown' : 'Pause the countdown'} disabled={!q.seconds || g.shown} onClick={() => act({ do: 'pause' })}>
-                  <div className="s n1">{q.seconds ? left : '?'}</div><div className="n2">{g.paused ? 'Paused' : closest ? (left || !q.seconds ? 'Have a guess' : 'Time\u2019s up') : g.out.length ? 'Still open' : 'Buzz to answer'}</div></button>}
+              : active ? <div key={active.id} className={'disc red' + (thinking !== null ? ' clock' : '')}><Avatar player={active} /><div className="s n4" style={widest(active.name)}>{active.name}</div>{thinking !== null ? <div className={'s think' + (thinking <= 3 ? ' soon' : '')}>{thinking}</div> : <div className="n2">{g.picked && !order ? `says ${g.picked}` : paused ? 'Paused' : order && g.sequence.length ? 'Tap the order' : 'What is it?'}</div>}</div>
+                : <button key={'idle' + g.out.length} className={'disc wht' + (ticking && left <= TICKS ? ' hurry' : '')} aria-label={paused || g.paused ? 'Carry on the countdown' : 'Pause the countdown'} disabled={!paused && (!q.seconds || g.shown)} onClick={() => { if (paused) setPaused(false); else act({ do: 'pause' }); }}>
+                  <div className="s n1">{q.seconds ? left : '?'}</div><div className="n2">{paused || g.paused ? 'Paused' : closest ? (left || !q.seconds ? 'Have a guess' : 'Time\u2019s up') : g.out.length ? 'Still open' : 'Buzz to answer'}</div></button>}
         </div></div>
     </div>
     <div className="sl" ref={side} data-n={players.length}><h2 className="s">{done ? 'Scores' : online ? 'Players' : closest ? 'Tap to Add a Guess' : 'Tap Who Buzzed'}</h2><div className="seats">{players.map(p => {

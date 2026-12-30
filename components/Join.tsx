@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CODE_LENGTH, tidyCode } from '../lib/room.ts';
 import { TYPES, toNumber } from '../lib/quiz.ts';
 import { lastOne } from '../lib/game.ts';
-import { api, signIn, useLeft, useRoom, type Ended, type RoomState } from '../lib/online.ts';
+import { Problem, api, peek, signIn, useLeft, useRoom, type Ended, type Peek, type RoomState } from '../lib/online.ts';
 import { read, write, useQuery, useReady, useStored } from '../lib/store.ts';
 import { useWakeLock } from '../lib/hooks.ts';
-import { play, wake } from '../lib/sounds.ts';
+import { OWN, play, wake } from '../lib/sounds.ts';
 import { BuzzButton } from './Buzzer.tsx';
 import { Results } from './Board.tsx';
 import { STATUS, statusOf, useNow } from './Face.tsx';
@@ -23,19 +23,47 @@ async function join(code: string) {
 }
 
 export default function Join() {
-  const link = useQuery('code'), ready = useReady(), [code, setCode] = useState<string | null>(null), [step, setStep] = useState<'code' | 'who' | 'in'>('code'), [typed, setTyped] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [visit, setVisit] = useState(0);
-  useEffect(() => { const c = tidyCode(link ?? ''); if (ready && c.length === CODE_LENGTH) { setCode(c); setStep(read('seat') === c ? 'in' : 'who'); } }, [link, ready]);
+  const link = useQuery('code'), ready = useReady(), [code, setCode] = useState<string | null>(null), [step, setStep] = useState<'code' | 'look' | 'who' | 'which' | 'in'>('code'), [room, setRoom] = useState<Peek | null>(null), [goes, setGoes] = useState(0), [typed, setTyped] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { const c = tidyCode(link ?? ''); if (ready && c.length === CODE_LENGTH) { if (read('seat') === c) { setCode(c); setStep('in'); } else void arrive(c); } }, [link, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new go each time, so a screen that had ended starts afresh.
+  const sit = (c: string) => { write('seat', c); setCode(c); setGoes(n => n + 1); setStep('in'); history.replaceState(null, '', `/join/?code=${c}`); };
+  /** Straight back in if this browser is already playing. Otherwise a new player before it starts, or somebody coming back after. */
+  const arrive = async (c: string) => {
+    setCode(c); setError(''); setStep('look');
+    try {
+      if (!await signIn()) throw new Problem('Online games aren\u2019t available right now.');
+      const r = await peek(c);
+      setRoom(r);
+      if (r.you) { if (r.left) await api(`rooms/${c}/join`, 'POST', { seat: r.you }); sit(c); }
+      else if (!r.started) setStep('who');
+      else if (r.over || !r.seats.length) throw new Problem(r.over ? 'That game has finished.' : 'That game has already started, and everyone in it is still playing.');
+      else setStep('which');
+    } catch (e) { if ((e as Problem).status === 404 && read('seat') === c) write('seat', null); setTyped(c); setError((e as Error).message); setStep('code'); }
+  };
+  const reclaim = async (s: Peek['seats'][number]) => {
+    if (!code || busy) return;
+    setBusy(true); setError('');
+    try {
+      await api(`rooms/${code}/join`, 'POST', { seat: s.id });
+      if (!read('buzzer').name.trim()) write('buzzer', { ...read('buzzer'), name: s.name, avatar: s.avatar, pitch: s.pitch, sound: s.sound === OWN ? 'Bell' : s.sound });
+      sit(code);
+    } catch (e) { await arrive(code); setError((e as Error).message); } finally { setBusy(false); }
+  };
   const enter = async (c: string) => {
     setBusy(true); setError('');
-    try { await join(c); write('seat', c); setCode(c); setStep('in'); setVisit(n => n + 1); history.replaceState(null, '', `/join/?code=${c}`); } catch (e) { setError((e as Error).message); setStep(/no game/i.test((e as Error).message) ? 'code' : 'who'); } finally { setBusy(false); }
+    try { await join(c); sit(c); } catch (e) { setError((e as Error).message); if (/no game/i.test((e as Error).message)) setStep('code'); } finally { setBusy(false); }
   };
   const seat = ready ? read('seat') : null;
   if (!ready) return <main className="page" />;
-  if (step === 'in' && code) return <Seat key={code + visit} code={code} change={() => setStep('who')} again={() => enter(code)} />;
+  if (step === 'in' && code) return <Seat key={code + goes} code={code} change={() => setStep('who')} again={() => void arrive(code)} />;
+  if (step === 'look') return <main className="page mid"><h1 className="s big">Finding Your Seat</h1></main>;
+  if (step === 'which' && room) return <main className="page mid which"><h1 className="s big">Which One Are You?</h1><p>{room.title} has already started. Tap your name to carry on with your score.</p>
+    <ul>{room.seats.map((s, i) => <li key={s.id} style={{ animationDelay: `${i * .06}s` }}><button disabled={busy} onClick={() => void reclaim(s)}><Avatar player={{ ...s, photo: s.photo && `/api/photos/${s.photo}` }} /><span className="s">{s.name}</span></button></li>)}</ul>
+    {error && <p className="fixme" role="alert">{error}</p>}<div className="bar mid"><button className="b line" onClick={() => void arrive(code!)}>I&rsquo;m Not Listed. Look Again</button><Link className="b line" href="/">Home</Link></div></main>;
   if (step === 'who' && code) return <main><Profile title={`Join Game ${code}`} note="Pick how you look and sound. This browser remembers it." button={busy ? 'Joining' : 'Join the Game'} done={() => { if (!busy) void enter(code); }}
     extra={error && <p className="fixme" role="alert">{error}</p>} /></main>;
   return <main className="page mid join"><h1 className="s big">Join a Game</h1><p>The code is on the host&rsquo;s screen.</p>
-    <form onSubmit={e => { e.preventDefault(); if (typed.length === CODE_LENGTH) { setError(''); setCode(typed); setStep('who'); } }}><input className="f s codein" aria-label="Game code" value={typed} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="BZZ42" onChange={e => setTyped(tidyCode(e.target.value))} />
+    <form onSubmit={e => { e.preventDefault(); if (typed.length === CODE_LENGTH) void arrive(typed); }}><input className="f s codein" aria-label="Game code" value={typed} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="BZZ42" onChange={e => setTyped(tidyCode(e.target.value))} />
       <button className="b red" disabled={typed.length !== CODE_LENGTH}>Next</button></form>
     {seat && <button className="b gold" onClick={() => { setCode(seat); setStep('in'); }}>Back to Game {seat}</button>}
     {error && <p className="fixme" role="alert">{error}</p>}<Link className="b line" href="/">Home</Link></main>;
@@ -50,6 +78,8 @@ function Seat({ code, change, again }: { code: string; change: () => void; again
   const { state, live, ended, send, ahead } = useRoom(code, 'player'), left = useLeft(state?.timer ?? null, ahead), now = useNow() + ahead.current, [me] = useStored('buzzer');
   useWakeLock(true);
   useEffect(() => { if (ended === 'gone' || ended === 'removed') write('seat', null); }, [ended]);
+  // This browser isn't in the game any more, so find out how to get back in.
+  useEffect(() => { if (ended === 'join') again(); }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = state?.players.find(p => p.id === state.you), g = state?.game?.g;
   // A little fanfare when it is your turn, and the result when it is yours.
   const was = useRef<{ who: string | null; phase: string } | null>(null);

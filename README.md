@@ -17,8 +17,10 @@ Play in one room, where each phone is just a noisy buzzer and the host taps whoe
 - **Playing:** a wrong answer freezes that player out of the question. It ends when someone is right, time runs out, everyone passes or everyone is frozen out. The rules are in `lib/game.ts`.
 - **Time to answer:** a tapped player has 10 seconds to answer or they are frozen out. The host can pick 3, 5, 7 or 10 seconds, or no limit, before starting. It stops once their answer is being put in or the answer is on screen.
 - **Last player:** when everyone else is frozen out, the last player is picked without buzzing. They can pass.
-- **Wrong answers:** they cost nothing, or half the question's points if the host turns that on. Running out of time never costs points.
+- **Wrong answers:** they cost nothing unless the host picks a penalty in Quiz Settings: half, all or double the question's points, half to everyone else, a halved score, or back to zero. Running out of time never costs points.
 - **Moving on:** after a right answer the next question starts after 5 seconds. The host can pick 3, 5, 10 or 15 seconds, or turn it off, before starting. The final scores always wait for a tap.
+- **Pausing:** the host's pause button stops every clock, including the one that moves on, until they resume or tap Next Question.
+- **Coming back:** the home page leads back into an unfinished game. From another browser, the code offers the places nobody is using, so a player keeps their score.
 - **Buzzer limit:** each phone can buzz 3 times in any 5 seconds, then shows a countdown until it can buzz again (`lib/limit.ts`).
 - **Screens:** the quiz always fits one screen without scrolling, on phones, tablets and TVs, and shrinks long questions to fit.
 - **Hosting:** the DNS for `tommcclean.me` is at Namecheap, and Workers can only use a custom domain whose DNS is on Cloudflare.

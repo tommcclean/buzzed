@@ -42,8 +42,21 @@ export function start(questions: Question[], players: string[]): Game {
   return { ...fresh(0, questions, Object.fromEntries(players.map(p => [p, 0]))), past: [] };
 }
 
+/** What a wrong answer does to the scores, in the order the host sees them. */
+export const PENALTIES = { none: 'Costs nothing', half: 'Loses half the question\u2019s points', full: 'Loses all the question\u2019s points', double: 'Loses double the points', gift: 'Everyone else gets half the points', halve: 'Halves their score', reset: 'Back to zero' };
+export type Penalty = keyof typeof PENALTIES;
+/** It used to be on or off, and browsers still have that saved. */
+export const penaltyOf = (x: unknown): Penalty => (x === true ? 'half' : typeof x === 'string' && Object.hasOwn(PENALTIES, x) ? x as Penalty : 'none');
+/** The scores after a wrong answer. Halving and resetting never lift a score that is below zero. */
+function punish(scores: Record<string, number>, id: string, points: number, p: Penalty): Record<string, number> {
+  const half = Math.round(points / 2), now = scores[id];
+  if (p === 'gift') return Object.fromEntries(Object.entries(scores).map(([who, n]) => [who, who === id ? n : n + half]));
+  const next = p === 'half' ? now - half : p === 'full' ? now - points : p === 'double' ? now - points * 2 : p === 'halve' ? Math.floor(Math.max(now, 0) / 2) : p === 'reset' ? Math.min(now, 0) : now;
+  return { ...scores, [id]: now < 0 && p === 'halve' ? now : next };
+}
+
 /** What the host can switch on before the quiz. */
-export type Rules = { penalty?: boolean };
+export type Rules = { penalty?: unknown };
 
 const HISTORY = 30, QUIET = new Set(['tick', 'judge', 'go', 'pause']);
 
@@ -76,8 +89,8 @@ function step(g: Snapshot, a: Action, questions: Question[], rules: Rules): Snap
     scores: winner ? { ...g.scores, [winner]: (g.scores[winner] ?? 0) + q.points } : g.scores,
   });
   // Only a wrong answer costs points. Running out of time just freezes the player out.
-  const wrong = (cost = rules.penalty ? Math.round(q.points / 2) : 0): Snapshot => {
-    const out = [...g.out, g.who!], scores = { ...g.scores, [g.who!]: g.scores[g.who!] - cost }, next = { ...g, out, scores, bad: g.picked && q.type !== 'order' ? [...g.bad, g.picked] : g.bad };
+  const wrong = (penalty = penaltyOf(rules.penalty)): Snapshot => {
+    const out = [...g.out, g.who!], scores = punish(g.scores, g.who!, q.points, penalty), next = { ...g, out, scores, bad: g.picked && q.type !== 'order' ? [...g.bad, g.picked] : g.bad };
     // Nobody is left, or the answer is already on screen.
     if (out.length >= Object.keys(g.scores).length || g.shown) return { ...end(null), out, scores, bad: next.bad };
     const left = Object.keys(scores).filter(id => !out.includes(id));
@@ -107,7 +120,7 @@ function step(g: Snapshot, a: Action, questions: Question[], rules: Rules): Snap
     }
     case 'say': return open && g.who && !hasOptions(q.type) && q.type !== 'truefalse' && q.type !== 'order' ? (a.right ? end(g.who) : wrong()) : g;
     // Too slow to answer. A finished answer still counts.
-    case 'late': return open && g.who && !g.picked && !g.said && !g.shown ? wrong(0) : g;
+    case 'late': return open && g.who && !g.picked && !g.said && !g.shown ? wrong('none') : g;
     case 'guess': return open && q.type === 'closest' && a.id in g.scores && Number.isFinite(a.value) ? { ...g, guesses: { ...g.guesses, [a.id]: a.value } } : g;
     case 'show':
       if (open && q.type === 'closest') {

@@ -19,11 +19,13 @@ const OVER: Record<Ended, [string, string]> = {
 
 /** The host's screen for an online game. The server runs the quiz, and this shows it. */
 export function Host({ code }: { code: string }) {
-  const { state, live, ended, send, act, ahead } = useRoom(code, 'host'), [menu, setMenu] = useState(false), [settings, setSettings] = useState(false), [ending, setEnding] = useState(false), [quiet] = useStored('quiet');
+  const { state, live, ended, send, act, ahead } = useRoom(code, 'host'), [menu, setMenu] = useState(false), [paused, setPaused] = useState<boolean | null>(null), [settings, setSettings] = useState(false), [ending, setEnding] = useState(false), [quiet] = useStored('quiet');
   const { value } = useSettings(), left = useLeft(state?.timer ?? null, ahead), now = useNow() + ahead.current;
   useWakeLock(true);
   useEffect(() => { if (state?.phase === 'lobby') send({ t: 'settings', settings: value }); }, [value.answer, value.wait, value.penalty, state?.phase, live, send]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (state?.phase === 'play') send({ t: 'hold', on: menu }); }, [menu, state?.phase, live, send]);
+  // Coming back to a paused game finds it still paused.
+  useEffect(() => { if (state?.phase === 'play' && paused === null) setPaused(state.held); }, [state?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (live && paused !== null) send({ t: 'hold', on: menu || paused, keep: paused }); }, [menu, paused, live, send]);
   useEffect(() => { if (ended) write('room', null); }, [ended]);
   // Everybody in earshot of this screen hears whoever buzzed.
   const heard = useRef<number | null>(null);
@@ -38,6 +40,8 @@ export function Host({ code }: { code: string }) {
 
   if (ended) return <main className="page mid"><h1 className="s big">{OVER[ended][0]}</h1><p>{OVER[ended][1]}</p><Link className="b red" href="/quizzes/">Pick a Quiz</Link></main>;
   if (!state) return <main className="page mid"><h1 className="s big">Opening the Room</h1></main>;
+  // Moving on by hand also carries on.
+  const tap: typeof act = a => { act(a); if (a.do === 'next') setPaused(false); };
   const end = () => { send({ t: 'end' }); setEnding(false); };
   const lost = !live && <p className="lost" role="status">Reconnecting</p>;
   const sure = ending && <Modal title="End the Game?" close={() => setEnding(false)}><p>Everyone is sent home and the room closes.</p><div className="bar end"><button className="b red" disabled={!live} onClick={end}>End the Game</button></div></Modal>;
@@ -55,6 +59,6 @@ export function Host({ code }: { code: string }) {
   }
   if (!g || !state.game) return null;
   if (g.phase === 'over') return <><Results scores={g.scores} players={state.players}><button className="b gold" disabled={!live} onClick={end}>Finish</button></Results>{lost}</>;
-  return <>{lost}{sure}<Board q={state.game.view} g={g} players={state.players} act={act} left={shown} ticking={what === 'clock'} thinking={what === 'late' ? left : null} nextIn={what === 'next' ? left : null} menu={menu} setMenu={setMenu} online ahead={ahead.current}
+  return <>{lost}{sure}<Board q={state.game.view} g={g} players={state.players} act={tap} left={shown} ticking={what === 'clock'} thinking={what === 'late' ? left : null} nextIn={what === 'next' ? left : null} menu={menu} setMenu={setMenu} paused={!!paused} setPaused={setPaused} online ahead={ahead.current}
     menuTop={<p>Game code <b className="s">{state.code}</b>. Anyone who drops out can come back with it.</p>} menuEnd={<button className="b soft del" onClick={() => { setMenu(false); setEnding(true); }}>End the Game</button>} /></>;
 }

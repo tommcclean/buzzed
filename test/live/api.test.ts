@@ -81,18 +81,36 @@ test('a whole online game, from joining to closing', async () => {
   await bob.until(s => s.game.g.phase === 'done', 'time running out'); assert.equal(bob.state.game.view.right, 'Zebra'); assert.equal(bob.state.game.g.scores[bobId], 0);
 
   host.send({ t: 'act', a: { do: 'next' } }); await ann.until(s => s.game.g.k === 1 && s.game.g.phase === 'open', 'question two');
+  // Paused: nothing moves and nobody can buzz, until the host carries on.
+  host.send({ t: 'hold', on: true }); await ann.until(s => s.held && !s.timer, 'the pause'); host.send({ t: 'hold', on: false }); await ann.until(s => !s.held, 'carrying on');
   ann.send({ t: 'guess', value: 4000 }); await bob.until(s => annId in s.game.g.guesses, 'a guess');
   assert.equal(bob.state.game.g.guesses[annId], null); assert.ok(!bob.raw.includes('4000') && !bob.raw.includes('4321'));
 
   // A host who drops out with the menu open doesn't leave the quiz paused.
   host.send({ t: 'hold', on: true }); await ann.until(s => s.held, 'the pause'); host.ws.close();
   await ann.until(s => !s.held, 'carrying on'); await host.live(code, 'host');
+  // Paused on purpose, it waits.
+  host.send({ t: 'hold', on: true, keep: true }); await ann.until(s => s.held, 'the pause'); host.ws.close(); await ann.until(s => s.host, 'the host leaving'); assert.equal(ann.state.held, true);
+  await host.live(code, 'host'); host.send({ t: 'hold', on: false }); await ann.until(s => !s.held, 'carrying on');
   // A tap meant for the last question does nothing to this one.
   host.send({ t: 'act', a: { do: 'pass' }, k: 0 });
   // Dropping out and coming back keeps your place.
   bob.ws.close(); await ann.until(s => s.players[1].since, 'Bob away');
   await bob.live(code, 'player'); await ann.until(s => s.players[1].since === null, 'Bob back');
   bob.send({ t: 'away', on: true }); await ann.until(s => s.players[1].since, 'Bob on another tab'); bob.send({ t: 'away', on: false });
+  // Closed the tab: this browser is known. In a different browser, only a place nobody is using can be taken back.
+  const look = async (p: Person) => (await p.call(`rooms/${code}`)).json() as any, bob2 = await Person.make();
+  assert.equal((await look(bob)).you, bobId); assert.equal((await look(host)).host, true);
+  assert.deepEqual((await look(bob2)).seats, []);
+  assert.equal((await bob2.call(`rooms/${code}/join`, 'POST', { seat: bobId })).status, 409);
+  bob.ws.close(); await ann.until(s => s.players[1].since, 'Bob closing the tab');
+  assert.deepEqual((await look(bob2)).seats.map((s: any) => s.name), ['Sam 2']);
+  assert.equal((await ann.call(`rooms/${code}/join`, 'POST', { seat: bobId })).status, 409);
+  assert.equal((await bob2.call(`rooms/${code}/join`, 'POST', { seat: bobId })).status, 200);
+  bob.cookie = bob2.cookie; await bob.live(code, 'player'); await ann.until(s => s.players[1].since === null, 'Bob back in another browser');
+  // Leaving by choice can be undone too.
+  bob.send({ t: 'leave' }); await ann.until(s => s.players[1].left, 'Bob leaving'); assert.equal((await look(bob)).left, true);
+  assert.equal((await bob.call(`rooms/${code}/join`, 'POST', { seat: bobId })).status, 200); await bob.live(code, 'player'); await ann.until(s => !s.players[1].left && s.players[1].since === null, 'Bob back again');
   bob.send({ t: 'guess', value: 4320 }); await ann.until(s => s.game.g.phase === 'done', 'the answer');
   assert.deepEqual(ann.state.game.view.winners, [bobId]);
   host.send({ t: 'act', a: { do: 'next' } }); await ann.until(s => s.game.g.phase === 'over', 'the end');
@@ -100,7 +118,7 @@ test('a whole online game, from joining to closing', async () => {
   host.send({ t: 'end' }); await new Promise(r => setTimeout(r, 500));
   assert.deepEqual([ann.closed, bob.closed], [4004, 4004]);
   assert.equal((await fetch(`${SITE}/api/photos/${photo}`)).status, 404);
-  assert.equal((await ann.call(`rooms/${code}/join`, 'POST', { name: 'Ann' })).status, 404);
+  assert.equal((await ann.call(`rooms/${code}/join`, 'POST', { name: 'Ann' })).status, 404); assert.equal((await ann.call(`rooms/${code}`)).status, 404);
 });
 
 test('quizzes are saved for one browser only, and other websites are kept out', async () => {

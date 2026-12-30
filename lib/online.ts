@@ -6,14 +6,15 @@ import type { Quiz } from './quiz.ts';
 import type { Settings, Timer } from './room.ts';
 import { read, useStored, write } from './store.ts';
 
+export class Problem extends Error { constructor(message: string, readonly status = 0) { super(message); } }
 /** Calls the server. Throws a message that is fine to show. */
 export async function api<T = Record<string, never>>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response;
   try {
     r = await fetch('/api/' + path, { method, body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body), headers: body === undefined || body instanceof Blob ? {} : { 'Content-Type': 'application/json' } });
-  } catch { throw new Error('Can\u2019t reach Buzzed. Check your connection and try again.'); }
+  } catch { throw new Problem('Can\u2019t reach Buzzed. Check your connection and try again.'); }
   const d = await r.json().catch(() => null) as (T & { error?: string }) | null;
-  if (!r.ok || !d) throw new Error(d?.error ?? 'Online games aren\u2019t available right now.');
+  if (!r.ok || !d) throw new Problem(d?.error ?? 'Online games aren\u2019t available right now.', r.status);
   return d;
 }
 
@@ -68,6 +69,9 @@ export type RoomState = {
   t: 'state';  now: number; code: string; title: string; phase: 'lobby' | 'play'; settings: Settings; host: number | null; buzzes: number; buzzer: string | null; you: string;
   players: Guest[]; game: { view: View | null; g: Shown } | null; timer: { what: NonNullable<Timer>['what']; at: number } | null; held: boolean;
 };
+/** A room seen from outside. `seats` are the places nobody is using, once it has started. */
+export type Peek = { title: string; started: boolean; over: boolean; host: boolean; you: string | null; left: boolean; seats: { id: string; name: string; avatar: number; photo: string | null; sound: string; pitch: number }[] };
+export const peek = (code: string) => api<Peek>(`rooms/${code}`);
 export type Ended = 'gone' | 'removed' | 'join' | 'elsewhere';
 
 /** A live connection to a room. It reconnects by itself, straight away when the page comes back or the network does. */

@@ -6,12 +6,12 @@ import { running, type Quiz } from '../../lib/quiz.ts';
 import { FEWEST, MOST, act, begin, cleanSettings, hold, ring, type Live, type Settings } from '../../lib/room.ts';
 import { random, type Env } from './http.ts';
 
-const MINUTE = 60_000, CHECK = 30_000, SILENT = 40_000, QUIET = 60 * MINUTE, EMPTY = 15 * MINUTE, AFTER = 10 * MINUTE, LONGEST = 8 * 60 * MINUTE;
+const MINUTE = 60_000, CHECK = 30_000, SILENT = 35_000, QUIET = 60 * MINUTE, EMPTY = 15 * MINUTE, AFTER = 10 * MINUTE, LONGEST = 8 * 60 * MINUTE;
 const COLOURS = ['#f2b632', '#d6303a', '#1d5fa8', '#8a4a22', '#2a7358', '#6a3d9a', '#b03a70', '#0d6b7a', '#5b6320', '#4a4f55'];
 
 type Person = { id: string; owner: string; name: string; colour: string; avatar: number; photo: string | null; sound: string; pitch: number; ready: boolean; since: number | null; left: boolean };
-type Meta = { code: string; host: string; hostSince: number | null; folder: string; born: number; busy: number; phase: 'lobby' | 'play'; settings: Settings; buzzes: number; buzzer: string | null; closeAt: number };
-type Seat = { as: 'host' | 'player'; id: string; away: boolean; from: number; count: number; times: number[] };
+type Meta = { code: string; host: string; hostSince: number | null; folder: string; born: number; busy: number; phase: 'lobby' | 'play'; settings: Settings; buzzes: number; buzzer: string | null; closeAt: number; /** Paused on purpose, so it stays paused if the host leaves. */ keep?: boolean };
+type Seat = { as: 'host' | 'player'; id: string; away: boolean; from: number; count: number; times: number[]; born?: number };
 
 /** One game. It sleeps between messages, so a quiet room costs nothing, and deletes everything it holds when it closes. */
 export class Room extends DurableObject<Env> {
@@ -39,8 +39,33 @@ export class Room extends DurableObject<Env> {
     return true;
   }
 
+  /** What somebody holding the code may know: whether they are in it, and once it has started, whose places are free to come back to. */
+  peek(owner: string) {
+    if (!this.meta) return null;
+    const p = this.people.find(p => p.owner === owner), started = this.meta.phase === 'play';
+    return {
+      title: this.quiz!.title, started, over: this.live?.game.phase === 'over', host: owner === this.meta.host, you: p?.id ?? null, left: p?.left ?? false,
+      seats: started && !p ? this.people.filter(p => !this.here(p.id)).map(({ id, name, avatar, photo, sound, pitch }) => ({ id, name, avatar, photo, sound, pitch })) : [],
+    };
+  }
+  private here(id: string) { return this.ctx.getWebSockets(id).some(w => w.readyState === WebSocket.OPEN && !this.silent(w)); }
+  /** Takes a place back, from this browser or another one, as long as nobody is using it. */
+  private async back(owner: string, id: string): Promise<{ id?: string; error?: string; status?: number }> {
+    const p = this.people.find(p => p.id === id), mine = this.people.find(p => p.owner === owner);
+    if (!p || (mine && mine !== p)) return { error: 'That place isn\u2019t free.', status: 409 };
+    if (p !== mine) {
+      if (this.here(id)) return { error: `${p.name} is still playing on another screen.`, status: 409 };
+      p.owner = owner;
+      for (const s of this.ctx.getWebSockets(id)) bye(s, 4000, 'Opened somewhere else');
+    }
+    p.left = false;
+    await this.changed();
+    return { id };
+  }
+
   async join(owner: string, x: any): Promise<{ id?: string; error?: string; status?: number }> {
     if (!this.meta) return { error: 'There\u2019s no game with that code.', status: 404 };
+    if (typeof x?.seat === 'string') return this.back(owner, x.seat);
     const face = this.face(x);
     if (!face.name) return { error: 'Add your name first.' };
     let p = this.people.find(p => p.owner === owner);
@@ -80,8 +105,7 @@ export class Room extends DurableObject<Env> {
     const mine = as === 'host' ? 'host' : p!.id, already = this.ctx.getWebSockets(mine);
     if (already.length >= 3) bye(already[0], 4000, 'Opened somewhere else');
     this.ctx.acceptWebSocket(server, [mine]);
-    server.serializeAttachment({ as, id: mine, away: false, from: Date.now(), count: 0, times: [] } satisfies Seat);
-    if (as === 'host' && this.live?.held) this.live = hold(this.live, false, this.table(), Date.now());
+    server.serializeAttachment({ as, id: mine, away: false, from: Date.now(), count: 0, times: [], born: Date.now() } satisfies Seat);
     this.presence(mine);
     await this.changed();
     return new Response(null, { status: 101, webSocket: client });
@@ -111,7 +135,7 @@ export class Room extends DurableObject<Env> {
       if (meta.phase !== 'lobby' || here.length < FEWEST || !here.every(p => p.ready)) return;
       this.people = here; meta.phase = 'play';
       this.live = begin(this.quiz!, here.map(p => p.id), now, this.table());
-    } else if (this.live && m.t === 'hold') this.live = hold(this.live, m.on === true, this.table(), now);
+    } else if (this.live && m.t === 'hold') { meta.keep = m.on === true && m.keep === true; this.live = hold(this.live, m.on === true, this.table(), now); }
     else if (this.live && m.t === 'act' && (m.k === undefined || m.k === this.live.game.k)) { const a = hostAction(m.a); if (a) this.live = act(this.live, a, this.table(), now); }
     else return;
     await this.changed();
@@ -172,18 +196,18 @@ export class Room extends DurableObject<Env> {
 
   /** When somebody stopped looking: null while any of their screens is open and in front. */
   private presence(id: string, closing?: WebSocket) {
-    const here = this.ctx.getWebSockets(id).some(w => w !== closing && w.readyState === WebSocket.OPEN && !(w.deserializeAttachment() as Seat).away && !this.silent(w));
+    const open = this.ctx.getWebSockets(id).filter(w => w !== closing && w.readyState === WebSocket.OPEN && !this.silent(w)), here = open.some(w => !(w.deserializeAttachment() as Seat).away);
     const p = this.people.find(p => p.id === id), was = id === 'host' ? this.meta!.hostSince : p?.since, since = here ? null : was ?? Date.now();
     if (id === 'host') {
       this.meta!.hostSince = since;
-      // The menu pauses the quiz. If the host drops out with it open, the quiz carries on rather than waiting for a close that never comes.
-      if (since !== null && this.live?.held) this.live = hold(this.live, false, this.table(), Date.now());
+      // An open menu holds the quiz too. If the host drops out with it open, the quiz carries on rather than waiting for a close that never comes.
+      if (!open.length && this.live?.held && !this.meta!.keep) this.live = hold(this.live, false, this.table(), Date.now());
     } else if (p) p.since = since;
   }
   /** A phone that loses its signal doesn't say goodbye. Every screen pings every few seconds, so a long silence means it has gone. */
   private silent(w: WebSocket) {
-    const seat = w.deserializeAttachment() as Seat, pinged = this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0;
-    return Date.now() - Math.max(pinged, seat.from) > SILENT;
+    const pinged = this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0;
+    return Date.now() - Math.max(pinged, (w.deserializeAttachment() as Seat).born ?? 0) > SILENT;
   }
   private remove(id: string, why: string) {
     const p = this.people.find(p => p.id === id);
