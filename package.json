@@ -11,16 +11,19 @@
     "dev": "next dev",
     "build": "next build && node scripts/finish.mjs",
     "preview": "wrangler pages dev",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p api",
     "test": "node --test test/*.test.ts",
-    "check": "npm run typecheck && npm test && npm run build && node --test test/built/*.test.ts"
+    "check": "npm run typecheck && npm test && npm run test:live && npm run build && node --test test/built/*.test.ts",
+    "test:live": "node --test test/live/*.test.ts"
   },
   "dependencies": {
     "next": "^16.5.3",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261227.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

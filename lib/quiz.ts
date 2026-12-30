@@ -25,7 +25,7 @@ export type Question = {
   seconds: number;
 };
 export type Category = { name: string; colour: string };
-export type Quiz = { id: string; title: string; categories: Category[]; questions: Question[] };
+export type Quiz = { id: string; title: string; categories: Category[]; questions: Question[]; /** When it last changed. */ updated?: number };
 
 /** Category grounds. White text passes 4.5:1 on all of them. */
 export const COLOURS = ['#0f3d2e', '#5c1b3a', '#23306e', '#7a3412', '#0d4a5a', '#4a2a6b', '#6b1f1f', '#3d4a12'];
@@ -92,4 +92,37 @@ export function options(q: Question): string[] {
 export function rightAnswer(q: Question): string {
   if (q.type === 'truefalse') return /^true$/i.test(q.answer.trim()) ? 'True' : 'False';
   return q.type === 'order' ? lines(q.answer).join(', ') : q.answer.trim();
+}
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+/** Whether a typed answer is close enough: small typos are fine, numbers have to be exact. */
+export function matches(said: string, answer: string): boolean {
+  const a = plain(said), b = plain(answer);
+  if (!a || !b) return said.trim().toLowerCase() === answer.trim().toLowerCase();
+  if (a === b || a.replaceAll(' ', '') === b.replaceAll(' ', '')) return true;
+  if (/\d/.test(a + b)) return false;
+  const slack = b.length >= 10 ? 2 : b.length >= 5 ? 1 : 0;
+  if (Math.abs(a.length - b.length) > slack) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length] <= slack;
+}
+
+const text = (x: unknown, most: number) => (typeof x === 'string' ? x.slice(0, most) : '');
+/** Rebuilds a quiz from something untrusted, keeping only what a quiz can hold. Null when it isn't one. */
+export function cleanQuiz(x: unknown): Quiz | null {
+  const q = x as Partial<Quiz> | null;
+  if (!q || typeof q !== 'object' || !Array.isArray(q.questions) || !Array.isArray(q.categories)) return null;
+  const id = text(q.id, 40), whole = (n: unknown, most: number) => Math.min(most, Math.max(0, Math.round(Number(n)) || 0));
+  if (!/^[\w-]{1,40}$/.test(id)) return null;
+  const categories = q.categories.slice(0, 40).map(c => ({ name: text(c?.name, 60), colour: /^#[0-9a-f]{6}$/i.test(text(c?.colour, 7)) ? c.colour : COLOURS[0] })).filter(c => c.name);
+  const questions = q.questions.slice(0, 300).filter(x => x && typeof x === 'object' && Object.hasOwn(TYPES, text(x.type, 20))).map((x): Question => ({
+    id: text(x.id, 40), category: text(x.category, 60), type: x.type, text: text(x.text, 600), answer: text(x.answer, 400),
+    wrong: Array.isArray(x.wrong) ? x.wrong.slice(0, 8).map(w => text(w, 120)) : [], points: whole(x.points, 1000), seconds: whole(x.seconds, 600),
+  }));
+  return { id, title: text(q.title, 80) || 'My Quiz', categories, questions, updated: whole(q.updated, 1e14) };
 }
