@@ -17,8 +17,14 @@ export async function wake(): Promise<AudioContext> {
   }
   forSpeaker();
   if (ctx.state !== 'running') await ctx.resume().catch(() => {});
+  if (awake()) woken.forEach(f => f());
   return ctx;
 }
+const woken = new Set<() => void>();
+/** Runs each time sound is allowed. */
+export const onWake = (f: () => void) => { woken.add(f); };
+/** The sound output, once it is allowed. */
+export const running = () => (ctx?.state === 'running' ? ctx : null);
 export const awake = () => ctx?.state === 'running';
 
 // On iPhones this plays through the silent switch, like a video would. Older phones ignore it.

@@ -19,6 +19,7 @@ const HELP = [
   ['Wrong answers freeze you out.', 'Everyone else can still buzz. If only one player is left, it is their turn straight away. Quiz Settings can also cost them points, give points to everyone else, or send them back to zero.'],
   ['Moving on.', 'After a right answer the next question starts by itself in 5 seconds. Change that, or turn it off, in Quiz Settings.'],
   ['Pausing.', 'The pause button at the top stops every countdown, including the one to the next question. Tap Resume to carry on.'],
+  ['Background music.', 'Each category gets music to suit it. Choose something else, turn it down or mute it in Quiz Settings, or from the Menu while you play.'],
   ['Closed the tab?', 'Open Buzzed again and tap Back to Your Game. On a different phone or browser, put the code in and pick your name.'],
   ['Closest Number.', 'Everyone guesses, and the nearest wins. If two are level, both score.'],
   ['No hammering the buzzer.', 'Each phone can buzz 3 times in 5 seconds. After that it shows a short countdown.'],
