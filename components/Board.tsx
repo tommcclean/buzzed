@@ -7,6 +7,7 @@ import { useStored } from '../lib/store.ts';
 import { useFit } from '../lib/hooks.ts';
 import { play as sound, wake } from '../lib/sounds.ts';
 import { statusOf, useNow } from './Face.tsx';
+import { MusicSettings, useMusic } from './Music.tsx';
 import { Avatar, Confetti, Modal, widest } from './ui.tsx';
 
 export const TICKS = 5;
@@ -34,6 +35,8 @@ export function Board({ q, g, players, act, left, ticking, thinking, nextIn, men
   const [quiet, setQuiet] = useStored('quiet'), [guesser, setGuesser] = useState<Seated | null>(null), now = useNow() + ahead;
   const name = (id: string | null) => players.find(p => p.id === id)?.name ?? '';
   const main = useFit<HTMLDivElement>([g]), side = useFit<HTMLDivElement>([g]);
+  // Quieter while somebody answers, and silent while paused. The menu keeps it playing, to choose by ear.
+  useMusic(q?.category ?? null, paused && !menu, !!g.who && g.phase === 'open');
   if (!q) return null;
   const { colour } = q;
   if (g.phase === 'intro') return <main className="intro" style={{ background: colour }} onClick={() => { void wake(); act({ do: 'go' }); }}>
@@ -84,6 +87,7 @@ export function Board({ q, g, players, act, left, ticking, thinking, nextIn, men
       {menuTop}
       <div className="bar"><button className="b soft" disabled={!g.steps} onClick={() => act({ do: 'undo' })}>Undo Last Tap</button><button className="b soft" aria-pressed={!quiet} onClick={() => setQuiet(!quiet)}>{quiet ? 'Sounds Are Off' : 'Sounds Are On'}</button>
         {typeof document !== 'undefined' && document.fullscreenEnabled && <button className="b soft" onClick={() => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()); setMenu(false); }}>Full Screen</button>}</div>
+      <MusicSettings category={q.category} />
       <h3>Fix the scores</h3>{players.map(p => <div key={p.id} className="step"><span className="g">{p.name}</span><button aria-label={`Take 5 from ${p.name}`} onClick={() => act({ do: 'score', id: p.id, by: -5 })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button><output className="s">{g.scores[p.id]}</output><button aria-label={`Give 5 to ${p.name}`} onClick={() => act({ do: 'score', id: p.id, by: 5 })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button></div>)}
       <div className="bar end">{menuEnd}</div></Modal>}
   </main>;

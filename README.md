@@ -20,6 +20,7 @@ Play in one room, where each phone is just a noisy buzzer and the host taps whoe
 - **Wrong answers:** they cost nothing unless the host picks a penalty in Quiz Settings: half, all or double the question's points, half to everyone else, a halved score, or back to zero. Running out of time never costs points.
 - **Moving on:** after a right answer the next question starts after 5 seconds. The host can pick 3, 5, 10 or 15 seconds, or turn it off, before starting. The final scores always wait for a tap.
 - **Pausing:** the host's pause button stops every clock, including the one that moves on, until they resume or tap Next Question.
+- **Background music:** the big screen plays a tune that suits each category, such as birdsong for nature. The host can choose another, change the volume or mute it, before starting or from the menu. It drops while somebody answers and stops while paused. Every tune is made in the browser from the notes in `lib/music.ts`, so nothing is downloaded.
 - **Coming back:** the home page leads back into an unfinished game. From another browser, the code offers the places nobody is using, so a player keeps their score.
 - **Buzzer limit:** each phone can buzz 3 times in any 5 seconds, then shows a countdown until it can buzz again (`lib/limit.ts`).
 - **Screens:** the quiz always fits one screen without scrolling, on phones, tablets and TVs, and shrinks long questions to fit.
